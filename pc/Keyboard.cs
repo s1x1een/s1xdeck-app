@@ -53,45 +53,65 @@ static class Keyboard
     /// Emojis made of several signs, such as ❤️, families, flags and skin colors. Typed one after the other, WhatsApp takes the first for the emoji and shows the rest as a gap.
     static Regex Joined() => new(@"[\uFE0F\u200D\u20E3]|\uD83C[\uDDE6-\uDDFF\uDFFB-\uDFFF]");
 
-    /// All at once with Ctrl+V. What was copied before is there again afterwards. False: another program holds the clipboard right now.
+    static DataObject? copied; // what was in the clipboard before
+    static int pastes;
+
+    /// All at once with Ctrl+V. False: another program holds the clipboard right now.
     static async Task<bool> Paste(string text)
     {
-        var ready = new TaskCompletionSource();
-        var pasted = new TaskCompletionSource();
-        var hand = new Thread(() => // Windows gives its clipboard only to such a thread
+        var first = copied == null;
+        if (!await Hand(() =>
         {
-            try
+            if (first)
             {
-                var before = new DataObject();
-                try
-                {
-                    var now = Clipboard.GetDataObject();
-                    foreach (var f in new[] { DataFormats.UnicodeText, DataFormats.Rtf, DataFormats.Html, DataFormats.FileDrop, DataFormats.Bitmap }) if (now?.GetDataPresent(f) == true && now.GetData(f) is { } d) before.SetData(f, d);
-                }
-                catch (Exception e) { Store.Log("Zwischenablage: " + e.Message); }
-                var ours = new DataObject();
-                ours.SetText(text);
-                foreach (var f in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" }) ours.SetData(f, new MemoryStream(new byte[4])); // not for Win+V
-                Clipboard.SetDataObject(ours, true, 10, 30);
-                ready.SetResult();
-                pasted.Task.Wait();
-                if (before.GetFormats().Length > 0) Clipboard.SetDataObject(before, true, 10, 30); else Clipboard.Clear();
+                copied = new DataObject();
+                var now = Clipboard.GetDataObject();
+                foreach (var f in new[] { DataFormats.UnicodeText, DataFormats.Rtf, DataFormats.Html, DataFormats.FileDrop, DataFormats.Bitmap }) if (now?.GetDataPresent(f) == true && now.GetData(f) is { } d) copied.SetData(f, d);
             }
-            catch (Exception e) { ready.TrySetException(e); Store.Log("Zwischenablage: " + e.Message); }
-        }) { IsBackground = true };
-        hand.SetApartmentState(ApartmentState.STA);
-        hand.Start();
+            if (Clipboard.GetText() == text) return; // the same heart again: leave it to the program that is still reading it
+            var ours = new DataObject();
+            ours.SetText(text);
+            foreach (var f in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" }) ours.SetData(f, new MemoryStream(new byte[4])); // not for Win+V
+            Clipboard.SetDataObject(ours, true, 10, 30);
+        }))
+        {
+            if (first) copied = null;
+            return false;
+        }
+        Send([KeyInput((ushort)Keys.ControlKey, 0), KeyInput((ushort)Keys.V, 0)]);
+        await Task.Delay(30);
+        Send([KeyInput((ushort)Keys.V, Up), KeyInput((ushort)Keys.ControlKey, Up)]);
+        await Task.Delay(120); // before the next text
+        _ = GiveBack(text, ++pastes);
+        return true;
+    }
+
+    /// Puts back what was copied before. Late, or a slow program would paste that instead of the emoji.
+    static async Task GiveBack(string text, int mine)
+    {
+        await Task.Delay(1200);
+        await busy.WaitAsync();
         try
         {
-            try { await ready.Task; } catch (Exception) { return false; }
-            Send([KeyInput((ushort)Keys.ControlKey, 0), KeyInput((ushort)Keys.V, 0)]);
-            await Task.Delay(30);
-            Send([KeyInput((ushort)Keys.V, Up), KeyInput((ushort)Keys.ControlKey, Up)]);
-            await Task.Delay(220); // so long a program may take to fetch it
+            if (mine != pastes || copied is not { } before) return;
+            copied = null;
+            await Hand(() =>
+            {
+                if (Clipboard.GetText() != text) return; // something new was copied since
+                if (before.GetFormats().Length > 0) Clipboard.SetDataObject(before, true, 10, 30); else Clipboard.Clear();
+            });
         }
-        finally { pasted.SetResult(); }
-        await Task.Run(() => hand.Join(1000));
-        return true;
+        finally { busy.Release(); }
+    }
+
+    /// Windows gives its clipboard only to a thread of this kind.
+    static Task<bool> Hand(Action act)
+    {
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hand = new Thread(() => { try { act(); done.SetResult(true); } catch (Exception e) { Store.Log("Zwischenablage: " + e.Message); done.SetResult(false); } }) { IsBackground = true };
+        hand.SetApartmentState(ApartmentState.STA);
+        hand.Start();
+        return done.Task;
     }
 
     /// Windows swallows keys for a program with more rights, without telling. Then nobody hears them, not even Medal.

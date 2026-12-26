@@ -8,6 +8,7 @@ on:
     inputs:
       gpu: { description: How the emulator draws, default: swangle_indirect }
       android: { description: Android API level, default: "34" }
+      image: { description: "Which Android, default or google_apis", default: google_apis }
 permissions:
   contents: read
 jobs:
@@ -19,22 +20,23 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-${{ inputs.android || 34 }};default;x86_64" > /dev/null
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-${{ inputs.android || 34 }};${{ inputs.image || 'google_apis' }};x86_64" > /dev/null
       - run: bash android/build.sh
       - run: npm install --no-save playwright
-      # An Android without Google Play services: those restart themselves after booting and take every app along that uses them.
+      # The bare image without Google (default) paints WebViews wrong, whatever draws. The other one needs its Play services switched off: they restart themselves after booting and take every app along that uses them.
       - name: Emulator starten
         timeout-minutes: 10
         run: |
           export ANDROID_AVD_HOME="$HOME/.android/avd" # the two tools below do not agree on it by themselves
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n handy -k "system-images;android-${{ inputs.android || 34 }};default;x86_64" -d pixel_6
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n handy -k "system-images;android-${{ inputs.android || 34 }};${{ inputs.image || 'google_apis' }};x86_64" -d pixel_6
           # A smaller screen: the machine paints everything without a graphics card.
           sed -i "s/^hw.lcd.width.*/hw.lcd.width=540/; s/^hw.lcd.height.*/hw.lcd.height=1200/; s/^hw.lcd.density.*/hw.lcd.density=220/" "$ANDROID_AVD_HOME/handy.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -no-snapshot -no-audio -no-boot-anim -camera-back emulated -memory 4096 -cores 4 > /tmp/emulator.log 2>&1 &
           timeout 120 "$ANDROID_HOME/platform-tools/adb" wait-for-device || { cat /tmp/emulator.log; exit 1; }
           timeout 300 bash -c "until [ \"\$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
           "$ANDROID_HOME/platform-tools/adb" shell "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put system system_locales de-DE"
+          "$ANDROID_HOME/platform-tools/adb" shell pm disable-user --user 0 com.google.android.gms || true
           # Android is still busy with itself after that.
           sleep 30
       - run: PATH="$ANDROID_HOME/platform-tools:$PATH" node test/android.js dist/s1xdeck.apk bilder

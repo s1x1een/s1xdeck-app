@@ -13,7 +13,7 @@ static class Dark
         if (on) { wake = true; return; }
         on = true;
         wake = false;
-        await Song.PauseAll();
+        try { await Song.PauseAll(); } catch (Exception e) { Store.Log("Pause: " + e.Message); }
         // Windows forgets the wish to stay awake when the thread that asked for it ends, so one stays for the whole night.
         new Thread(Night) { IsBackground = true }.Start();
     }
@@ -21,6 +21,8 @@ static class Dark
     static void Night()
     {
         var silent = true;
+        void Loud(object? sender, EventArgs e) { if (!silent) Mixer.Silence(false); }
+        AppDomain.CurrentDomain.ProcessExit += Loud; // an update from the phone in the middle of the night
         try
         {
             try { silent = Mixer.Silence(true); } catch (Exception e) { Store.Log("Bildschirm aus: " + e.Message); }
@@ -35,8 +37,9 @@ static class Dark
         }
         finally
         {
+            AppDomain.CurrentDomain.ProcessExit -= Loud;
             _ = SetThreadExecutionState(0x80000000);
-            if (!silent) try { Mixer.Silence(false); } catch (Exception e) { Store.Log("Bildschirm an: " + e.Message); }
+            try { Loud(null, EventArgs.Empty); } catch (Exception e) { Store.Log("Bildschirm an: " + e.Message); }
             on = false;
             Server.BroadcastState();
         }

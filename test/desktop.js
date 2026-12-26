@@ -194,7 +194,8 @@ const served = [], pages = {
       const pages = structuredClone(config().Pages), heart = structuredClone(pages);
       heart[0].tiles.push({ id: "herz", x: 0, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "❤️" }] }, { id: "lachen", x: 1, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "😂" }] }, { id: "nacht", x: 2, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "pc", name: "dark" }] });
       me.send({ t: "save", pages: heart });
-      for (const id of ["herz", "herz", "lachen", "herz"]) { me.send({ t: "press", id }); await wait(700); }
+      for (const id of ["herz", "herz", "lachen", "herz"]) me.send({ t: "press", id }); // as fast as a finger can
+      await wait(3500);
       const typed = await chat.evaluate(() => [document.querySelector("div").textContent, seen]);
       assert.equal(typed[0], "❤️❤️😂❤️", "ohne Lücken: " + JSON.stringify(typed));
       assert(!typed[1].some(s => /\u2764(?!\uFE0F)/.test(s)), "nie ein halbes Herz: " + JSON.stringify(typed[1]));
