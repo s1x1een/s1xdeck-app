@@ -179,7 +179,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pc(String name) {
             runOnUiThread(() -> {
-                arrived(web.getUrl()); // the pictures of the page are still loading, so onPageFinished comes later
+                String url = web.getUrl();
+                if (url == null) return; // closed in the meantime
+                arrived(url); // the pictures of the page are still loading, so onPageFinished comes later
                 Pcs.Pc now = pcs.now();
                 if (now != null && !now.own) { now.name = name; pcs.save(); }
             });
