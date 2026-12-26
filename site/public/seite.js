@@ -7,6 +7,7 @@ let ort = alt[anker] ?? (anker in WEGE.en ? anker : wurzel.dataset.ort);
 const frage = new URLSearchParams(location.search).get("lang");
 function sprache(lang) {
   wurzel.lang = lang;
+  for (const v of document.querySelectorAll("video")) v.pause(); // the other one is hidden now
   document.title = WEGE.titel[lang][ort];
   for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
   for (const a of document.querySelectorAll("a[data-zu]")) a.href = WEGE[lang][a.dataset.zu];

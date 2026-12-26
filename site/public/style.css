@@ -69,6 +69,8 @@ ol { margin: 20px 0 0; padding-left: 22px; }
 li { margin-bottom: 9px; }
 li::marker { color: var(--hell); font-weight: 700; }
 
+#video { background: #0d0c0f; }
+#video video { position: relative; z-index: 4; /* no snow on it */ display: block; width: 100%; height: auto; margin-top: 24px; border: 1px solid var(--linie); border-radius: 18px; background: #000; }
 .reihe { display: flex; align-items: center; gap: 22px; overflow-x: auto; padding: 14px 4px 26px; margin-bottom: 8px; scroll-snap-type: x proximity; scrollbar-color: #ffffff3d transparent; }
 .reihe figure { margin: 0; flex: none; scroll-snap-align: start; }
 .reihe img { height: 520px; width: auto; }
@@ -148,7 +150,7 @@ footer { margin-bottom: 26px; padding: 22px clamp(20px, 5vw, 62px); background: 
 /* Winter: snow far behind and a little in front, a cap on every section, fairy lights under the bar, a hat on the logo. */
 .winter::before, .winter::after { content: ""; position: fixed; pointer-events: none; inset: 0 -20px auto; height: calc(100% + var(--fall)); background: url(/snow.svg) 0 0 / var(--fall); animation: schnee var(--dauer) linear infinite; }
 .winter::before { --fall: 520px; --dauer: 24s; z-index: -1; opacity: .85; }
-.winter::after { --fall: 980px; --dauer: 26s; z-index: 4; opacity: .3; }
+.winter::after { --fall: 980px; --dauer: 26s; z-index: 3; opacity: .3; }
 @keyframes schnee { from { transform: translate3d(-10px, calc(var(--fall) * -1), 0); } 25% { transform: translate3d(10px, calc(var(--fall) * -.75), 0); } 50% { transform: translate3d(-10px, calc(var(--fall) * -.5), 0); } 75% { transform: translate3d(10px, calc(var(--fall) * -.25), 0); } to { transform: translate3d(-10px, 0, 0); } }
 .sturm::before, .sturm::after { animation-duration: 3s; opacity: 1; }
 .winter section:not(.start)::before { content: ""; position: absolute; inset: -5px 0 auto; height: 38px; border-radius: 30px 30px 0 0; pointer-events: none; background: url(/cap.svg) 0 0 / auto 42px repeat-x; }

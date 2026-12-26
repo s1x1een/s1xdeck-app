@@ -6,11 +6,19 @@ set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf out && cp -r public out && cp ../android/s1xdeck.apk versionen.json ../pc/web/{logos,snow,cap,lights,hat,night}.svg out/
 node - <<'JS'
-const fs = require("fs"), exe = fs.readFileSync("../dist/s1xdeck.exe"), sha256 = require("crypto").createHash("sha256").update(exe).digest("hex");
-const all = JSON.parse(fs.readFileSync("versionen.json")), version = /<Version>(.*)<\/Version>/.exec(fs.readFileSync("../pc/s1xdeck.csproj", "utf8"))[1], parts = [], most = 24 << 20;
-fs.mkdirSync("out/exe");
-for (let at = 0; at < exe.length; at += most) { parts.push(`/exe/${sha256.slice(0, 12)}-${parts.length}`); fs.writeFileSync("out" + parts.at(-1), exe.subarray(at, at + most)); }
-fs.writeFileSync("out/version.json", JSON.stringify({ version, size: exe.length, sha256, parts, news: (({ de, en }) => ({ de, en }))(all.find(v => v.version === version) ?? (() => { throw new Error("versionen.json kennt " + version + " nicht"); })()) }));
+const fs = require("fs"), exe = fs.readFileSync("../dist/s1xdeck.exe");
+const all = JSON.parse(fs.readFileSync("versionen.json")), version = /<Version>(.*)<\/Version>/.exec(fs.readFileSync("../pc/s1xdeck.csproj", "utf8"))[1];
+/** Cuts a file for public/_worker.js. */
+function cut(file, each) {
+  const sha256 = require("crypto").createHash("sha256").update(file).digest("hex"), parts = [];
+  fs.mkdirSync("out/exe", { recursive: true });
+  for (let at = 0; at < file.length; at += each) { parts.push(`/exe/${sha256.slice(0, 12)}-${parts.length}`); fs.writeFileSync("out" + parts.at(-1), file.subarray(at, at + each)); }
+  return { size: file.length, sha256, parts, each };
+}
+const { sha256, ...program } = cut(exe, 24 << 20), videos = {};
+for (const f of fs.readdirSync("public/video")) { videos["/video/" + f] = cut(fs.readFileSync("public/video/" + f), 2 << 20); fs.rmSync("out/video/" + f); }
+fs.writeFileSync("out/videos.json", JSON.stringify(videos));
+fs.writeFileSync("out/version.json", JSON.stringify({ version, sha256, ...program, news: (({ de, en }) => ({ de, en }))(all.find(v => v.version === version) ?? (() => { throw new Error("versionen.json kennt " + version + " nicht"); })()) }));
 console.log(version, exe.length, sha256);
 // Every section has an address of its own in both languages. Discord, WhatsApp and so on show its title and picture when someone sends it.
 const page = fs.readFileSync("public/index.html", "utf8"), sections = JSON.parse(fs.readFileSync("seiten.json")), home = "https://s1xdeck.pages.dev";
@@ -38,7 +46,11 @@ for (const lang of ["en", "de"]) for (const [id, s] of Object.entries(sections))
 <meta property="og:image" content="${home}/og/${lang}-${id}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">`;
+<meta name="twitter:card" content="summary_large_image">${id === "video" ? `
+<meta property="og:video" content="${home}/video/${lang}.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">` : ""}`;
   fs.writeFileSync(`out${ways[lang][id] === "/" ? "/index" : ways[lang][id]}.html`, page.replace('<html lang="en">', `<html lang="${lang}" data-ort="${id}">`).replace("<!--KOPF-->", () => head).replace("<!--FUNKTIONEN-->", () => can));
 }
 fs.writeFileSync("out/wege.js", "const WEGE = " + JSON.stringify({ ...ways, titel: Object.fromEntries(["en", "de"].map(l => [l, Object.fromEntries(Object.entries(sections).map(([id, s]) => [id, s[l][1]]))])) }) + ";\n");
