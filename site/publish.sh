@@ -36,7 +36,7 @@ for (const lang of ["en", "de"]) for (const [id, s] of Object.entries(sections))
   const [word, title, text] = s[lang].map(safe), here = home + ways[lang][id];
   const head = `<title>${title}</title>
 <meta name="description" content="${text}">
-<meta name="theme-color" content="#c4122b">
+<meta name="theme-color" content="#0b0709">
 <link rel="canonical" href="${here}">
 <link rel="alternate" hreflang="en" href="${home + ways.en[id]}">
 <link rel="alternate" hreflang="de" href="${home + ways.de[id]}">

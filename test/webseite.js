@@ -74,6 +74,23 @@ async function serve() {
     if (name === "Handy") for (const width of [320, 360, 393]) { await p.setViewportSize({ width, height: 720 }); const h = (await p.locator(".leiste").boundingBox()).height; assert(h < 125, `zwei Zeilen bei ${width}: ${h}`); }
     if (process.env.BILDER) { await p.locator(".film").scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await p.locator(".film").screenshot({ path: `${process.env.BILDER}/film-${name}.png` }); }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "nichts ragt heraus");
+    // On a phone it is five short pages with a bar at the bottom. Each shows only its own part, on every size, and leads to an address.
+    if (name === "Handy") {
+      for (const [width, height] of [[320, 568], [360, 740], [390, 780], [430, 932], [844, 390]]) {
+        await p.setViewportSize({ width, height });
+        for (const [id, parts] of [["top", ["start", "video", "try"]], ["download", ["download"]], ["features", ["pictures", "overlays", "features"]], ["versions", ["versions"]], ["channels", ["safety", "channels"]]]) {
+          await p.click(`.unten a[data-zu=${id}]`); await p.waitForTimeout(320); await p.waitForFunction(() => scrollY === 0);
+          const now = await p.evaluate(() => ({ parts: [...document.querySelectorAll("main > section")].filter(s => s.checkVisibility()).map(s => s.id || "start"), y: scrollY, way: location.pathname, on: document.querySelector(".unten [aria-current]").dataset.zu, high: document.documentElement.scrollHeight / innerHeight,
+            out: [...document.querySelectorAll("body *")].filter(e => e.checkVisibility() && !e.closest(".reihe, .bilder, svg, .santa") && (r => r.width && (r.right > innerWidth + 1 || r.left < -1))(e.getBoundingClientRect())).map(e => e.className || e.tagName), small: [...document.querySelectorAll("button, summary, .unten a, .haupt, .neben, .kanaele a")].filter(e => e.checkVisibility({ contentVisibilityAuto: true }) && !e.closest(".film") && (r => r.height < 40 || r.width < 36)(e.getBoundingClientRect())).map(e => e.className || e.textContent) }));
+          assert.deepEqual([now.parts, now.y, now.on, now.out, now.small], [parts, 0, id, [], []], `${id} bei ${width}x${height}`); assert(now.high < 12, `${id} bei ${width}x${height}: ${now.high} Bildschirme`);
+        }
+      }
+      await p.setViewportSize({ width: 393, height: 727 }); await p.goBack(); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => document.querySelector(".unten [aria-current]").dataset.zu), "versions", "Zurück führt zum Bereich davor");
+      await p.click(".unten a[data-zu=download]"); await p.waitForTimeout(300); const phones = () => p.locator(".geraete article").evaluateAll(l => l.filter(a => a.checkVisibility()).map(a => a.dataset.geraet));
+      assert.deepEqual(await phones(), ["pc", "android"]); await p.click(".wahl >> text=iPhone"); assert.deepEqual(await phones(), ["pc", "ios"]); await p.click(".schicken"); await p.waitForSelector(".danach"); await p.click(".danach button");
+      await p.click(".unten a[data-zu=versions]"); await p.waitForTimeout(500);
+      assert(await p.evaluate(() => document.fonts.check("16px Inter")), "eigene Schrift");
+    }
     // Every version stands there, and every picture exists.
     const versions = JSON.parse(fs.readFileSync(path.join(__dirname, "../site/versionen.json"))).map(v => v.version); await p.waitForSelector("#versions article", { state: "attached" });
     // Only the newest one is to be seen, the others after a click, and from their end one gets back to the button.

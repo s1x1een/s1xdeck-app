@@ -4,6 +4,11 @@ let saved; try { saved = localStorage.lang; } catch { }
 const alt = { oben: "top", laden: "download", bilder: "pictures", kann: "features", versionen: "versions", sicher: "safety", wir: "channels" }; // links people sent before
 const wurzel = document.documentElement, anker = location.hash.slice(1);
 let ort = alt[anker] ?? (anker in WEGE.en ? anker : wurzel.dataset.ort);
+// On a phone the page is five short ones with a bar at the bottom, like an app. On a big screen this changes nothing.
+const REITER = { top: "start", video: "start", try: "start", download: "laden", features: "kann", pictures: "kann", overlays: "kann", versions: "neu", channels: "mehr", safety: "mehr" }, ERSTE = ["top", "download", "features", "versions", "channels"];
+const handy = matchMedia("(max-width: 760px), (max-height: 500px) and (pointer: coarse)");
+const reiter = () => { const neu = REITER[ort], vorher = wurzel.dataset.reiter; wurzel.dataset.reiter = neu; for (const a of document.querySelectorAll(".unten a")) a.dataset.reiter === neu ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); return vorher !== neu && Object.values(REITER).indexOf(neu) - Object.values(REITER).indexOf(vorher); };
+reiter();
 const frage = new URLSearchParams(location.search).get("lang");
 function sprache(lang) {
   const vorher = wurzel.lang;
@@ -19,7 +24,9 @@ function hin(id, neu = true) {
   ort = id;
   if (neu) history.pushState(null, "", WEGE[wurzel.lang][id]);
   document.title = WEGE.titel[wurzel.lang][id];
-  id === "top" ? scrollTo(0, 0) : document.getElementById(id).scrollIntoView();
+  const weg = reiter();
+  if (handy.matches && weg && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("top").animate([{ opacity: 0, transform: `translateX(${weg > 0 ? 28 : -28}px)` }, {}], { duration: 280, easing: "cubic-bezier(.2, .8, .3, 1)" });
+  if (id === "top" || handy.matches && ERSTE.includes(id)) scrollTo({ top: 0, behavior: weg ? "instant" : "smooth" }); else document.getElementById(id).scrollIntoView();
 }
 sprache(frage ? /^de/i.test(frage) ? "de" : "en" : wurzel.lang === "de" || saved === "de" ? "de" : "en");
 
@@ -47,6 +54,18 @@ addEventListener("DOMContentLoaded", async () => {
   schnee(istWinter());
   document.querySelector(".flocke").onclick = () => winterSetzen(!istWinter());
   spass(wurzel, istWinter);
+  // One of the two phones at a time, the one in the hand first.
+  const waehlen = art => { document.querySelector(".geraete").dataset.handy = art; for (const b of document.querySelectorAll("[data-handy]")) b.setAttribute("aria-pressed", b.dataset.handy === art); };
+  for (const b of document.querySelectorAll(".wahl button")) b.onclick = () => waehlen(b.dataset.handy);
+  waehlen(geraet === "android" ? "android" : "ios");
+  if (handy.matches) for (const d of document.querySelectorAll(".listen details")) d.open = false; // only their names, as there is little room
+  document.querySelector(".schicken").onclick = async () => {
+    const url = "https://s1xdeck.pages.dev/";
+    if (navigator.share) return navigator.share({ title: "s1xdeck", url }).catch(() => { }); // closed without choosing
+    try { await navigator.clipboard.writeText(url); } catch { }
+    danach("link");
+  };
+  reiter();
 
   document.querySelector(`[data-geraet=${geraet === "mac" ? "pc" : geraet}]`).classList.add("deins");
   addEventListener("click", e => { const [, art] = /\.(apk|exe)$/.exec(e.target.closest?.("a")?.pathname) ?? []; if (art) danach(art); });
@@ -79,7 +98,7 @@ addEventListener("DOMContentLoaded", async () => {
   for (const e of alle) {
     const stand = Math.sign(zahl(e.version) - zahl(v.version)), tag = new Date(e.date + "T12:00:00");
     const [de, en] = stand > 0 ? ["Vorschau, kommt als Nächstes", "Preview, coming next"] : stand ? ["de", "en-GB"].map(l => tag.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) : ["Aktuell zum Laden", "Current download"];
-    const neu = ["de", "en"].map(l => { const u = make("ul", {}, ...e[l].map(t => make("li", { textContent: t }))); u.lang = l; return u; });
+    const neu = ["de", "en"].map(l => { const u = make("ul", {}, ...e[l].map(t => { const [, was, rest] = /^([^:]{3,44}): (.+)$/.exec(t) ?? []; return was ? make("li", {}, make("b", { textContent: was }), make("span", { textContent: rest[0].toUpperCase() + rest.slice(1) })) : make("li", { textContent: t }); })); u.lang = l; return u; });
     (stand >= 0 ? neue : alte).push(make("article", { className: stand > 0 ? "vorschau" : stand ? "" : "aktuell" }, make("div", {}, make("h3", { textContent: e.version }), ...zwei("p", { className: "klein" }, de, en)), make("div", {}, ...neu, ...e.bilder ? [make("div", { className: "bilder" }, ...e.bilder.flatMap(n => bild(n, ...titel[n] ?? bilder.find(b => b[0] === n).slice(1))))] : [])));
   }
   // The newest one is what people look for. The others open on a click, and close at the end of the list too.
@@ -194,6 +213,7 @@ function danach(art) {
     apk: [["s1xdeck.apk wird geladen", "Datei öffnen und das Installieren erlauben.", "Am PC s1xdeck.pages.dev öffnen und dort das Programm laden.", "In der App den QR-Code vom PC scannen. Fertig."], ["Downloading s1xdeck.apk", "Open the file and allow the installation.", "Open s1xdeck.pages.dev on your PC and get the program there.", "Scan the QR code of the PC in the app. Done."]],
     exe: [["s1xdeck-Setup.exe wird geladen", "Datei öffnen. Warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“.", "In s1xdeck auf das Zahnrad und „Code anzeigen“ klicken.", "Den QR-Code mit dem Handy scannen. Fertig."], ["Downloading s1xdeck-Setup.exe", "Open the file. If Windows warns: “More info”, then “Run anyway”.", "In s1xdeck click the gear and “Show code”.", "Scan the QR code with your phone. Done."]],
     ios: [["Am iPhone gibt es nichts zu laden", "Zuerst s1xdeck.pages.dev am Windows-PC öffnen und das Programm laden.", "Dort „Code anzeigen“ und den QR-Code mit der Kamera scannen.", "In Safari: Teilen, dann „Zum Home-Bildschirm“. Sieht aus wie eine App."], ["Nothing to download on the iPhone", "First open s1xdeck.pages.dev on the Windows PC and get the program.", "Press “Show code” there and scan the QR code with the camera.", "In Safari: Share, then “Add to Home Screen”. Looks like an app."]],
+    link: [["Link kopiert: s1xdeck.pages.dev", "Schick ihn dir selbst, zum Beispiel per Mail oder Discord.", "Am PC öffnen und das Programm laden."], ["Link copied: s1xdeck.pages.dev", "Send it to yourself, for example by mail or Discord.", "Open it on the PC and get the program."]],
     mac: [["s1xdeck braucht einen Windows-PC", "Öffne diese Seite dort und lade das Programm.", "Am Handy läuft es mit Android als App und am iPhone in Safari."], ["s1xdeck needs a Windows PC", "Open this page there and get the program.", "On the phone it runs as an app on Android and in Safari on the iPhone."]],
   }[art];
   document.querySelector(".danach")?.remove();

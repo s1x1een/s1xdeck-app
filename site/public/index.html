@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--KOPF-->
 <link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<meta name="apple-mobile-web-app-title" content="s1xdeck">
+<link rel="preload" href="/text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/schrift.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/wege.js"></script>
@@ -93,11 +96,16 @@
   <h2><span lang="de">Laden und einrichten</span><span lang="en">Download and set up</span></h2>
   <p lang="de">Zuerst das Programm am PC, dann das Handy verbinden. Dauert etwa fünf Minuten.</p>
   <p lang="en">First the program on the PC, then connect the phone. Takes about five minutes.</p>
+  <div class="wahl" role="group" aria-label="Handy / Phone">
+    <button data-handy="ios">iPhone</button><button data-handy="android">Android</button>
+  </div>
   <div class="geraete">
     <article data-geraet="pc">
       <h3>Windows</h3>
       <p class="klein"><span lang="de">Windows 10 oder 11, 64 Bit</span><span lang="en">Windows 10 or 11, 64-bit</span> · <span class="groesse"></span></p>
       <a class="haupt" href="/s1xdeck-Setup.exe">s1xdeck-Setup.exe</a>
+      <p class="ampc"><span lang="de">Öffne am PC <b>s1xdeck.pages.dev</b> und lade dort das Programm.</span><span lang="en">Open <b>s1xdeck.pages.dev</b> on your PC and get the program there.</span></p>
+      <button class="haupt schicken"><i data-zeichen="send"></i><span lang="de">Link an meinen PC schicken</span><span lang="en">Send the link to my PC</span></button>
       <ol lang="de">
         <li>Datei öffnen. Zeigt Windows „Der Computer wurde durch Windows geschützt“: <b>Weitere Informationen → Trotzdem ausführen</b>. <a href="#safety">Warum?</a></li>
         <li>Deutsch oder English anklicken. s1xdeck installiert sich und startet.</li>
@@ -133,12 +141,12 @@
       <ol lang="de">
         <li>Am PC in s1xdeck <b>Code anzeigen</b> anklicken.</li>
         <li>Den QR-Code mit der iPhone-Kamera scannen, Safari öffnet dein Deck.</li>
-        <li>In Safari <b>Teilen → Zum Home-Bildschirm</b>. Ab dann startet es wie eine App im Vollbild.</li>
+        <li>In Safari unten auf <b>Teilen <i data-zeichen="share"></i></b> tippen, dann <b>Zum Home-Bildschirm <i data-zeichen="square-plus"></i></b>. Ab dann startet es wie eine App im Vollbild.</li>
       </ol>
       <ol lang="en">
         <li>On the PC click <b>Show code</b> in s1xdeck.</li>
         <li>Scan the QR code with the iPhone camera, Safari opens your deck.</li>
-        <li>In Safari <b>Share → Add to Home Screen</b>. From then on it starts like an app, full screen.</li>
+        <li>In Safari tap <b>Share <i data-zeichen="share"></i></b> at the bottom, then <b>Add to Home Screen <i data-zeichen="square-plus"></i></b>. From then on it starts like an app, full screen.</li>
       </ol>
     </article>
   </div>
@@ -168,8 +176,8 @@
   <h2><span lang="de">Das kann s1xdeck</span><span lang="en">What s1xdeck can do</span></h2>
   <!--FUNKTIONEN-->
   <div class="listen">
-    <div>
-      <h3><span lang="de">Das geht nicht</span><span lang="en">This doesn’t</span></h3>
+    <details open>
+      <summary><span lang="de">Das geht nicht</span><span lang="en">This doesn’t</span></summary>
       <ul lang="de">
         <li>Mac und Linux: s1xdeck braucht einen Windows-PC.</li>
         <li>Von unterwegs: Handy und PC müssen im selben WLAN sein oder am Kabel hängen.</li>
@@ -182,9 +190,9 @@
         <li>Switching the camera in Discord without OBS, Discord does not allow it. With OBS it works: choose “OBS Virtual Camera” in Discord once, after that the button switches.</li>
         <li>A permanent notification on the iPhone, Apple does not allow it. Android can.</li>
       </ul>
-    </div>
-    <div>
-      <h3><span lang="de">Kann mal haken</span><span lang="en">May break at times</span></h3>
+    </details>
+    <details open>
+      <summary><span lang="de">Kann mal haken</span><span lang="en">May break at times</span></summary>
       <ul lang="de">
         <li>Der Chat von YouTube und TikTok wird von deren Webseite abgelesen. Ändern sie die Seite, braucht s1xdeck ein Update.</li>
         <li>Kamera, Bildschirm teilen und Auflegen in Discord gehören nicht zur offiziellen Schnittstelle.</li>
@@ -195,7 +203,7 @@
         <li>Camera, screen share and hanging up in Discord are not part of the official interface.</li>
         <li>s1xdeck is new. If you find a bug, tell us on Discord.</li>
       </ul>
-    </div>
+    </details>
   </div>
 </section>
 
@@ -209,28 +217,18 @@
 <section id="safety">
   <h2><span lang="de">Kann ich dem trauen?</span><span lang="en">Can I trust this?</span></h2>
   <div class="fragen" lang="de">
-    <h3>Warum warnt Windows?</h3>
-    <p>Windows warnt bei jedem Programm, das neu ist und keine gekaufte Signatur hat. s1xdeck hat keine. Ob deine Datei genau die von hier ist, prüfst du mit der Prüfsumme unten.</p>
-    <h3>Kann ich den Code sehen?</h3>
-    <p>Ja, komplett: <a href="https://github.com/s1x1een/s1xdeck-app" rel="noopener">s1xdeck auf GitHub</a>. Dort läuft auch jede Prüfung auf einem echten Windows öffentlich ab. Ansehen darf ihn jeder, kopieren oder weiterverwenden nicht.</p>
-    <h3>Was passiert mit meinen Daten?</h3>
-    <p>Sie bleiben auf deinem PC. Es gibt kein Konto, keine Werbung und keine Auswertung. Handy und PC reden direkt miteinander, nur in deinem Netz. Diese Verbindung ist nicht verschlüsselt, benutze s1xdeck also nicht in einem fremden WLAN.</p>
-    <h3>Womit verbindet es sich im Internet?</h3>
-    <p>Mit dieser Seite, um nach Updates zu fragen. Mit Discord, Twitch, YouTube, TikTok oder der Songtext-Sammlung lrclib.net nur, wenn du es einschaltest. Deinen Stream-Schlüssel braucht s1xdeck nie. Gib ihn niemandem, auch uns nicht.</p>
-    <h3>Wie werde ich es wieder los?</h3>
-    <p>Windows-Einstellungen → Apps → s1xdeck → Deinstallieren.</p>
+    <details open><summary>Warum warnt Windows?</summary><p>Windows warnt bei jedem Programm, das neu ist und keine gekaufte Signatur hat. s1xdeck hat keine. Ob deine Datei genau die von hier ist, prüfst du mit der Prüfsumme unten.</p></details>
+    <details><summary>Kann ich den Code sehen?</summary><p>Ja, komplett: <a href="https://github.com/s1x1een/s1xdeck-app" rel="noopener">s1xdeck auf GitHub</a>. Dort läuft auch jede Prüfung auf einem echten Windows öffentlich ab. Ansehen darf ihn jeder, kopieren oder weiterverwenden nicht.</p></details>
+    <details><summary>Was passiert mit meinen Daten?</summary><p>Sie bleiben auf deinem PC. Es gibt kein Konto, keine Werbung und keine Auswertung. Handy und PC reden direkt miteinander, nur in deinem Netz. Diese Verbindung ist nicht verschlüsselt, benutze s1xdeck also nicht in einem fremden WLAN.</p></details>
+    <details><summary>Womit verbindet es sich im Internet?</summary><p>Mit dieser Seite, um nach Updates zu fragen. Mit Discord, Twitch, YouTube, TikTok oder der Songtext-Sammlung lrclib.net nur, wenn du es einschaltest. Deinen Stream-Schlüssel braucht s1xdeck nie. Gib ihn niemandem, auch uns nicht.</p></details>
+    <details><summary>Wie werde ich es wieder los?</summary><p>Windows-Einstellungen → Apps → s1xdeck → Deinstallieren.</p></details>
   </div>
   <div class="fragen" lang="en">
-    <h3>Why does Windows warn me?</h3>
-    <p>Windows warns about every program that is new and has no bought signature. s1xdeck has none. With the checksum below you can check that your file is exactly the one from here.</p>
-    <h3>Can I see the code?</h3>
-    <p>Yes, all of it: <a href="https://github.com/s1x1een/s1xdeck-app" rel="noopener">s1xdeck on GitHub</a>. Every check on a real Windows runs there in public, too. Everybody may read it, but not copy or reuse it.</p>
-    <h3>What happens to my data?</h3>
-    <p>It stays on your PC. There is no account, no ads and no tracking. Phone and PC talk to each other directly, only in your network. This connection is not encrypted, so don’t use s1xdeck in someone else’s Wi-Fi.</p>
-    <h3>What does it connect to on the internet?</h3>
-    <p>To this site, to ask for updates. To Discord, Twitch, YouTube, TikTok or the lyrics collection lrclib.net only if you turn it on. s1xdeck never needs your stream key. Give it to nobody, not even to us.</p>
-    <h3>How do I get rid of it?</h3>
-    <p>Windows Settings → Apps → s1xdeck → Uninstall.</p>
+    <details open><summary>Why does Windows warn me?</summary><p>Windows warns about every program that is new and has no bought signature. s1xdeck has none. With the checksum below you can check that your file is exactly the one from here.</p></details>
+    <details><summary>Can I see the code?</summary><p>Yes, all of it: <a href="https://github.com/s1x1een/s1xdeck-app" rel="noopener">s1xdeck on GitHub</a>. Every check on a real Windows runs there in public, too. Everybody may read it, but not copy or reuse it.</p></details>
+    <details><summary>What happens to my data?</summary><p>It stays on your PC. There is no account, no ads and no tracking. Phone and PC talk to each other directly, only in your network. This connection is not encrypted, so don’t use s1xdeck in someone else’s Wi-Fi.</p></details>
+    <details><summary>What does it connect to on the internet?</summary><p>To this site, to ask for updates. To Discord, Twitch, YouTube, TikTok or the lyrics collection lrclib.net only if you turn it on. s1xdeck never needs your stream key. Give it to nobody, not even to us.</p></details>
+    <details><summary>How do I get rid of it?</summary><p>Windows Settings → Apps → s1xdeck → Uninstall.</p></details>
   </div>
   <p class="summe"><span lang="de">Prüfsumme (SHA-256) von s1xdeck-Setup.exe</span><span lang="en">Checksum (SHA-256) of s1xdeck-Setup.exe</span><code class="sha"></code>
     <span class="klein"><span lang="de">Am PC in der PowerShell:</span><span lang="en">On the PC in PowerShell:</span> <code>Get-FileHash s1xdeck-Setup.exe</code></span></p>
@@ -257,8 +255,15 @@
 
 </main>
 <footer class="klein">
-  <span lang="de">Symbole: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperatur-Treiber: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR-Codes: ZXing. Songtexte: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Schrift: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>. Nicht verbunden mit Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal oder Anthropic.</span>
-  <span lang="en">Icons: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperature driver: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR codes: ZXing. Lyrics: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Font: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>. Not affiliated with Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal or Anthropic.</span>
+  <span lang="de">Symbole: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperatur-Treiber: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR-Codes: ZXing. Songtexte: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Schriften: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>, <a href="https://rsms.me/inter" rel="noopener">Inter</a>. Nicht verbunden mit Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal oder Anthropic.</span>
+  <span lang="en">Icons: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperature driver: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR codes: ZXing. Lyrics: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Fonts: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>, <a href="https://rsms.me/inter" rel="noopener">Inter</a>. Not affiliated with Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal or Anthropic.</span>
 </footer>
+<nav class="unten" aria-label="Menü / Menu">
+  <a href="#top" data-reiter="start"><i data-zeichen="house"></i><span lang="de">Start</span><span lang="en">Home</span></a>
+  <a href="#download" data-reiter="laden"><i data-zeichen="download"></i><span lang="de">Laden</span><span lang="en">Get it</span></a>
+  <a href="#features" data-reiter="kann"><i data-zeichen="sparkles"></i><span lang="de">Funktionen</span><span lang="en">Features</span></a>
+  <a href="#versions" data-reiter="neu"><i data-zeichen="history"></i><span lang="de">Neu</span><span lang="en">New</span></a>
+  <a href="#channels" data-reiter="mehr"><i data-zeichen="ellipsis"></i><span lang="de">Mehr</span><span lang="en">More</span></a>
+</nav>
 </body>
 </html>
