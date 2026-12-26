@@ -10,7 +10,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
@@ -18,6 +18,16 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet run --project test/mixer
       - run: dotnet publish pc -c Release -o dist
+      - name: Speicher ohne Komprimierung (nur Messung)
+        shell: pwsh
+        run: |
+          dotnet publish pc -c Release -o dist2 -p:EnableCompressionInSingleFile=false
+          foreach ($d in 'dist', 'dist2') {
+            $p = Start-Process "$d/s1xdeck.exe" --tray -PassThru; Start-Sleep 50; $q = Get-Process -Id $p.Id
+            "$d Datei $([int]((Get-Item "$d/s1xdeck.exe").Length/1MB)) MB, Arbeitsspeicher $([int]($q.WorkingSet64/1MB)), privat $([int]($q.PrivateMemorySize64/1MB))"
+            Stop-Process -Id $p.Id -Force; Start-Sleep 2
+          }
+          Remove-Item "$env:APPDATA/s1xdeck" -Recurse -Force
       - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1, a virtual sound card
       - run: |
           npm install --no-save playwright

@@ -47,6 +47,7 @@ run(async pc => {
   }
   await js(() => goTo(0));
 
+  await js(() => { for (const k of state.warn) hushed.add(k); showWarnings(); }); // a warning an earlier test has left may lie on top
   await click("#settings");
   await until(() => js(() => /Handys und Geräte/.test(document.querySelector("#panel").textContent)), "Einstellungen");
   assert.deepEqual(await outside(), []);

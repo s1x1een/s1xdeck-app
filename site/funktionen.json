@@ -37,11 +37,11 @@
    "zeichen": "trophy",
    "de": [
     "Stream-Overlays",
-    "Alerts, Ziele, Glücksrad, Umfrage, Zähler, Rahmen."
+    "Alerts, Ziele, Glücksrad, Umfrage. OBS und TikTok LIVE Studio."
    ],
    "en": [
     "Stream overlays",
-    "Alerts, goals, wheel, polls, counters, frames."
+    "Alerts, goals, wheel, polls. OBS and TikTok LIVE Studio."
    ]
   },
   {
@@ -97,6 +97,28 @@
    "en": [
     "Mixer",
     "A slider for every program, in the order you like."
+   ]
+  },
+  {
+   "zeichen": "timer",
+   "de": [
+    "Knöpfe, die mehr können",
+    "Timer, Drehregler, zwei Zustände, Ordner."
+   ],
+   "en": [
+    "Buttons that do more",
+    "Timers, knobs, two states, folders."
+   ]
+  },
+  {
+   "zeichen": "speech",
+   "de": [
+    "Vorlesen",
+    "Chat, Subs und Bits mit Wortfilter."
+   ],
+   "en": [
+    "Reads aloud",
+    "Chat, subs and bits with a word filter."
    ]
   },
   {
