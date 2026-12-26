@@ -47,6 +47,7 @@ Zugänge zu Discord und Twitch liegen nur auf deinem PC, von Windows verschlüss
 
 - **Eine Kamera bleibt schwarz:** Ein anderes Programm hält sie fest, oft Discord selbst. Wähl dort „OBS Virtual Camera“ und drück den Knopf noch einmal. Zwei USB-Kameras am selben Hub können zu viel sein, dann eine direkt am PC einstecken.
 - **Das Deck dreht sich am iPhone nicht mit:** oben rechts nach unten wischen und das Schloss mit dem Pfeil ausschalten.
+- **TikTok LIVE Studio zeigt ein Overlay nicht:** Unter jedem Overlay steht „TikTok LIVE Studio und andere Programme“. Kopier dort die Adresse und füg sie in LIVE Studio unter Quelle hinzufügen → Link ein. Wird sie nicht angenommen, nimm die Ersatz-Adresse mit https. s1xdeck muss vorher laufen.
 - **Medal speichert keinen Clip:** In Medal unter Einstellungen → Hotkeys muss dieselbe Taste stehen wie beim Knopf (F8), und Medal muss dein Spiel gerade aufnehmen.
 - **Handy findet den PC nicht:** s1xdeck in der Windows-Firewall erlauben und das WLAN in Windows auf „Privates Netzwerk“ stellen.
 - **Tasten kommen in einem Spiel nicht an:** Läuft das Spiel als Administrator, muss s1xdeck das auch: beenden, dann Rechtsklick → **Als Administrator ausführen**.

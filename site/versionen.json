@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.5.0",
+    "version": "1.5.1",
     "date": "2026-12-26",
     "bilder": [
       "pc-stream",
@@ -8,6 +8,7 @@
       "knoepfe"
     ],
     "de": [
+      "Braucht viel weniger Arbeitsspeicher: im Leerlauf 26 statt 88 MB eigener Speicher, gemessen auf Windows. Dafür ist die Datei größer (142 statt 66 MB)",
       "Stream-Overlays für OBS: Alerts, Ziel, Countdown, Zähler, letzte Personen, Glücksrad, Cam-Rahmen, Social-Leiste und Umfrage. Jedes mit eigener Adresse, Vorschau, „Testen“ und „In OBS einfügen“",
       "Alle Overlays auch für TikTok LIVE Studio: eigene Adresse unter jedem Overlay, dazu eine Ersatz-Adresse mit https",
       "Alles einstellbar: Farben, Schrift, Größe, Ecken, Hintergrund, Animation, bei Alerts dazu Bild, Sound und Text für jede Art. Alerts laufen nacheinander, nie übereinander",
@@ -26,6 +27,7 @@
       "Sicherheit: Overlay-Adressen gehen nur noch auf diesem PC und enthalten keinen Schlüssel mehr, alte Quellen in OBS stellt s1xdeck selbst um. Zugangsdaten liegen verschlüsselt auf dem PC"
     ],
     "en": [
+      "Needs far less memory: 26 instead of 88 MB of its own when idle, measured on Windows. In return the file is bigger (142 instead of 66 MB)",
       "Stream overlays for OBS: alerts, goal, countdown, counter, latest people, wheel, camera frame, social bar and poll. Each with its own address, preview, “Test” and “Add to OBS”",
       "All overlays also for TikTok LIVE Studio: an address of its own under every overlay, plus a spare one with https",
       "Everything can be set: colors, font, size, corners, background, animation, and for alerts a picture, sound and text for every kind. Alerts come one after the other, never on top of each other",

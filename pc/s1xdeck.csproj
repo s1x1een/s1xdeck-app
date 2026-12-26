@@ -8,13 +8,14 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>S1xDeck</RootNamespace>
-    <Version>1.5.0</Version>
+    <Version>1.5.1</Version>
     <Product>s1xdeck</Product>
     <ApplicationIcon>s1xdeck.ico</ApplicationIcon>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Twice as big as a file, but Windows then reads the parts straight from it. Unpacked they would take 60 MB more of memory, all the time. Wine cannot start it like this: publish with -p:EnableCompressionInSingleFile=true there. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
