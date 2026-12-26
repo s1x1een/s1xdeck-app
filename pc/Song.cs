@@ -30,6 +30,7 @@ static class Song
     public static (string Title, string Artist, bool On, double At, double Length)? Now => now is { } s ? (s.Title, s.Artist, s.On, s.On ? Math.Min(s.Length, s.At + (Environment.TickCount64 - s.Seen) / 1000.0) : s.At, s.Length) : null;
 
     /// At is the place in the song at the moment of sending.
+    static void Tell() { Server.Broadcast(State); Stage.Send("song", State); }
     public static object State => new { t = "song", look = Look is var l ? new { cover = l.Cover, title = l.Title, artist = l.Artist, bar = l.Bar, time = l.Time, look = l.Look, layout = l.Layout, hidePaused = l.HidePaused, anyPlayer = l.AnyPlayer } : null, song = now is not { } s ? null
         : (object)new { title = s.Title, artist = s.Artist, on = s.On, length = s.Length, picture = s.Picture, at = s.On ? Math.Min(s.Length, s.At + (Environment.TickCount64 - s.Seen) / 1000.0) : s.At } };
 
@@ -94,7 +95,7 @@ static class Song
         // The pages count the seconds themselves.
         if (old != null && next != null && old with { At = 0, Seen = 0 } == next with { At = 0, Seen = 0 }
             && Math.Abs((old.On ? old.At + (next.Seen - old.Seen) / 1000.0 : old.At) - next.At) < 1.5) { now = old; return; }
-        Server.Broadcast(State);
+        Tell();
     }
 
     static async Task<byte[]?> Picture(GlobalSystemMediaTransportControlsSessionMediaProperties media)
@@ -124,6 +125,6 @@ static class Song
     public static void Set(JsonNode m)
     {
         Store.Set(c => c with { Song = (c.Song ?? new()).With(m) });
-        Server.Broadcast(State);
+        Tell();
     }
 }

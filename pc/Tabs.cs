@@ -12,8 +12,8 @@ static class Tabs
 {
     const string mark = "S1XT1.";
     static readonly HashSet<string> types = ["source", "scene", "mute", "stream", "record", "replay", "vcam", "dmute", "ddeaf", "dcam", "dshare", "dleave", "cam", "view", "dcamdev", "micdev", "outdev", "dsound", "mic", "volume", "sound", "stopsounds",
-        "open", "text", "key", "music", "medal", "lyrics", "overlay", "pc", "page", "claude", "wait"];
-    static readonly HashSet<string> widgets = ["cpu", "cpuTemp", "gpu", "gpuTemp", "ram", "claude5", "claudeWeek", "game", "song", "live", "clock", "chat", "mixer", "cams", "scenes"];
+        "open", "text", "key", "music", "medal", "lyrics", "timer", "stage", "twitch", "overlay", "pc", "page", "claude", "wait"];
+    static readonly HashSet<string> widgets = ["cpu", "cpuTemp", "gpu", "gpuTemp", "ram", "claude5", "claudeWeek", "game", "song", "live", "rec", "timer", "play", "net", "lost", "clock", "viewers", "followers", "subs", "chat", "mixer", "cams", "scenes"];
 
     static string Word(JsonNode? from, string key, int most = 300) => ((from as JsonObject)?[key] as JsonValue)?.TryGetValue<string>(out var v) == true ? v[..Math.Min(v.Length, most)] : "";
     static double? Number(JsonNode? from, string key) => ((from as JsonObject)?[key] as JsonValue)?.TryGetValue<double>(out var v) == true && double.IsFinite(v) ? v : null;
@@ -29,11 +29,12 @@ static class Tabs
             var type = Word(a, "type");
             if (!types.Contains(type)) return null;
             var o = new JsonObject { ["type"] = type };
-            foreach (var key in new[] { "name", "mode", "file", "target", "text", "keys" }) if (Word(a, key, 2000) is { Length: > 0 } v) o[key] = v;
-            foreach (var key in new[] { "volume", "seconds" }) if (Number(a, key) is { } n) o[key] = Math.Clamp(n, 0, 600);
+            foreach (var key in new[] { "name", "mode", "file", "target", "text", "keys", "title", "answers", "game", "gameName" }) if (Word(a, key, 2000) is { Length: > 0 } v) o[key] = v;
+            foreach (var key in new[] { "volume", "seconds", "minutes", "row" }) if (Number(a, key) is { } n) o[key] = Math.Clamp(n, 0, type == "twitch" ? 129600 : 600);
             // Another program could be anything. Links stay.
             if (type == "open" && !Regex.IsMatch(Word(o, "target"), "^https?://", RegexOptions.IgnoreCase)) o["target"] = "";
             if (type is "cam" or "view" or "dcamdev" && Word(o, "name") is not ("" or "next" or "now")) o["name"] = type switch { "cam" => "", "view" => "now", _ => "next" };
+            if (type == "stage") o["name"] = ""; // everybody has other overlays
             if (type is "micdev" or "outdev" or "mic" or "page") o[type == "page" ? "page" : "name"] = "";
             if (type == "dsound" && !Word(o, "name").StartsWith("0/")) o["name"] = "";
             return o;

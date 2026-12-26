@@ -62,7 +62,9 @@ static class Chat
         if (!now.On)
         {
             lock (recent) recent.Clear();
-            Server.Broadcast(new { t = "chat", clear = true, list = Array.Empty<string>() });
+            var empty = new { t = "chat", clear = true, list = Array.Empty<string>() };
+            Server.Broadcast(empty);
+            Stage.Send("chat", empty);
             return;
         }
         if (now.Twitch != "") _ = Twitch(now.Twitch, stop);
@@ -95,7 +97,10 @@ static class Chat
     {
         var m = new JsonObject { ["id"] = Guid.NewGuid().ToString("N"), ["platform"] = platform, ["name"] = name, ["color"] = color, ["parts"] = parts, ["mark"] = mark, ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
         lock (recent) { recent.Add(m); if (recent.Count > 400) recent.RemoveAt(0); }
-        Server.Broadcast(new { t = "chat", list = new[] { m.DeepClone() } });
+        var said = new { t = "chat", list = new[] { m.DeepClone() } };
+        Server.Broadcast(said);
+        Stage.Send("chat", said);
+        Poll.Heard(platform, platform == "twitch" ? mark : name, parts);
     }
 
     /// Banning, timeouts and so on: every platform has its own view for that, and it knows whether the user may.

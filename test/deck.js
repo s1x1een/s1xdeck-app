@@ -39,10 +39,11 @@ run(async me => {
         if (document.documentElement.scrollWidth > innerWidth || $("scroll").scrollWidth > $("scroll").clientWidth + 1) bad.push("zu breit");
         for (const e of $("panel").querySelectorAll(".btn, .main, .seg button, nav button")) {
           const r = e.getBoundingClientRect(), range = document.createRange();
-          range.selectNodeContents(e.querySelector("nav span, span:not(.glyph)") ?? e);
+          const card = e.closest(".stagelist"); // a card with a name and a line of text
+          range.selectNodeContents(card ? e : e.querySelector("nav span, span:not(.glyph)") ?? e);
           const t = range.getBoundingClientRect();
           if (!r.width || !e.textContent.trim()) continue;
-          if (Math.abs(t.top + t.height / 2 - r.top - r.height / 2) > 3) bad.push("nicht mittig: " + e.textContent);
+          if (!card && Math.abs(t.top + t.height / 2 - r.top - r.height / 2) > 3) bad.push("nicht mittig: " + e.textContent);
           if (t.left < r.left - 1 || t.right > r.right + 1 || t.top < r.top - 1 || t.bottom > r.bottom + 1) bad.push("Text ragt heraus: " + e.textContent);
           if (r.right > innerWidth + 1 || r.left < -1) bad.push("Rand: " + e.textContent);
         }

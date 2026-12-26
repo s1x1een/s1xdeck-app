@@ -8,8 +8,9 @@ namespace S1xDeck;
 
 /// Look: "xmas" (letters with snow on them), "plain" (soft shadow), "outline" (thick rim), "karaoke" (fills up with the song), "glow", "dark" or "color" (on a field). Rows: 1, 2 (the next line too) or 3 (also the one before).
 /// Spread: single words, one after the other from left to right and on downwards, over the whole screen.
+/// Strong: 20 to 100 percent, less lets the game through. Soft: a new line comes in softly.
 /// Shift: seconds earlier (+) or later (-). X, Y: middle of the upper edge on the screen.
-record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Rows = 2, double Shift = 0, string Color = "", int? X = null, int? Y = null, string Font = "", bool Spread = false)
+record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Rows = 2, double Shift = 0, string Color = "", int? X = null, int? Y = null, string Font = "", bool Spread = false, int Strong = 100, bool Soft = true)
 {
     public static readonly string[] Looks = ["xmas", "plain", "outline", "karaoke", "glow", "dark", "color"];
     /// All of them come with Windows. "": the usual one.
@@ -18,7 +19,7 @@ record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Row
     /// With what stands in m, as far as it makes sense. The place is not in there.
     public LyricsLook With(JsonNode m) => this with
     {
-        On = (bool?)m["on"] ?? On, Size = Math.Clamp((int?)m["size"] ?? Size, 14, 72), Rows = Math.Clamp((int?)m["rows"] ?? Rows, 1, 3), Spread = (bool?)m["spread"] ?? Spread, Font = Fonts.Contains((string?)m["font"]) ? (string)m["font"]! : Font, Shift = Math.Clamp((double?)m["shift"] ?? Shift, -5, 5),
+        On = (bool?)m["on"] ?? On, Size = Math.Clamp((int?)m["size"] ?? Size, 14, 72), Rows = Math.Clamp((int?)m["rows"] ?? Rows, 1, 3), Spread = (bool?)m["spread"] ?? Spread, Strong = Math.Clamp((int?)m["strong"] ?? Strong, 20, 100), Soft = (bool?)m["soft"] ?? Soft, Font = Fonts.Contains((string?)m["font"]) ? (string)m["font"]! : Font, Shift = Math.Clamp((double?)m["shift"] ?? Shift, -5, 5),
         Look = Looks.Contains((string?)m["look"]) ? (string)m["look"]! : Look, Color = (string?)m["color"] is { } color && Regex.IsMatch(color, "^(#[0-9a-f]{6})?$") ? color : Color,
     };
 }
@@ -35,13 +36,17 @@ sealed class Lyrics : Floating
     static (string Title, string Artist, double Length)? song;
     static Line[] lines = [];
     static string hint = "";
+    static long told; // until then the screen says that there is no text
     static Lyrics? window;
 
     readonly System.Windows.Forms.Timer timer = new() { Interval = 100 };
-    string drawn = "";
+    string drawn = "", shown = "";
+    long came; // when the line came that is on the screen
+    const int soft = 200; // milliseconds
+    int faded;
 
     static LyricsLook Now => Store.Cur.Lyrics ?? new();
-    public static object State => Now is var l ? new { on = l.On, size = l.Size, look = l.Look, rows = l.Rows, spread = l.Spread, font = l.Font, shift = l.Shift, color = l.Color, moving = window?.Moving == true, hint = l.On ? hint : "" } : null!;
+    public static object State => Now is var l ? new { on = l.On, size = l.Size, look = l.Look, rows = l.Rows, spread = l.Spread, font = l.Font, shift = l.Shift, strong = l.Strong, soft = l.Soft, color = l.Color, moving = window?.Moving == true, hint = l.On ? hint : "" } : null!;
 
     public Lyrics() : base("s1xdeck Songtext")
     {
@@ -68,7 +73,7 @@ sealed class Lyrics : Floating
     {
         var look = Now;
         var now = Song.Now;
-        timer.Interval = !look.On ? 1000 : look.Look == "karaoke" || look.Spread ? 60 : 100;
+        timer.Interval = !look.On ? 1000 : Environment.TickCount64 - came < soft ? 15 : look.Look == "karaoke" || look.Spread ? 60 : 100;
         if (!look.On && Moving) Moving = false;
         if (look.On && now is { } s && song != (s.Title, s.Artist, s.Length))
         {
@@ -83,15 +88,24 @@ sealed class Lyrics : Floating
         var sung = look.Look != "karaoke" || i < 0 || now == null ? 1 : Math.Clamp((now.Value.At + look.Shift - lines[i].At) / Math.Min(i + 1 < lines.Length ? lines[i + 1].At - lines[i].At : 5, 1 + .11 * line.Length), 0, 1);
         if (i < 0 && look.Look == "karaoke") sung = Moving ? .5 : 0;
         if (i >= 0 && line == "") line = "♪"; // only music here
+        var none = lines.Length == 0 && Environment.TickCount64 < told && now != null;
+        if (none) (line, next) = (Program.Text("Songtext nicht verfügbar", "Lyrics not available"), now!.Value.Title);
         if (Moving && line + next == "") (line, next) = (Program.Text("Hier steht dein Songtext", "Your lyrics appear here"), Program.Text("und hier die nächste Zeile", "and here the next line"));
-        if (!look.On || line + next == "" || !Moving && now is not { On: true }) { if (Visible) Hide(); return; }
+        if (!look.On || line + next == "" || !Moving && now is not { On: true }) { if (Visible) Hide(); shown = ""; return; }
 
         var screen = ScreenAt(look.X, look.Y);
-        if (look.Spread && !Moving) { ShowWords(now!.Value.At + look.Shift, look, screen); return; }
+        if (look.Spread && !Moving && !none) { ShowWords(now!.Value.At + look.Shift, look, screen); return; }
         var key = $"{Winter.On}|{line}|{next}|{before}|{sung:0.00}|{look with { X = null, Y = null }}|{Moving}|{Store.Cur.Accent}|{screen.Width}";
         using var picture = key == drawn ? null : Picture(line, next, before, sung, look, GetDpiForWindow(Handle) / 96f, screen.Width * .62f, Moving, Accent);
         drawn = key;
-        Place(picture, look.X ?? screen.X + screen.Width / 2, look.Y ?? screen.Y + (int)(screen.Height * .78), screen);
+        if (shown != line) (shown, came) = (line, Environment.TickCount64);
+        // It rises into its place and becomes clear on the way. Only the window moves, nothing is painted again.
+        var way = !look.Soft || Moving ? 0 : Math.Pow(1 - Math.Clamp((Environment.TickCount64 - came) / (double)soft, 0, 1), 3);
+        Strong = (int)(look.Strong * (1 - .85 * way));
+        Place(picture, look.X ?? screen.X + screen.Width / 2, (look.Y ?? screen.Y + (int)(screen.Height * .78)) + (int)(way * look.Size * .55 * GetDpiForWindow(Handle) / 96), screen);
+        if (picture == null && Strong != faded) Fade(Strong, Spot.X, Spot.Y);
+        faded = Strong;
+        if (way > 0) timer.Interval = 15;
     }
 
     internal record Word(double At, string Text, int Page, float X, float Y, float Wide);
@@ -119,6 +133,7 @@ sealed class Lyrics : Floating
         {
             var seen = words.GetRange(Math.Max(0, i - trail + 1), Math.Min(trail, i + 1)).Where(w => w.Page == words[i].Page).ToList();
             var (picture, place) = Words(seen, look, size, Accent);
+            Strong = look.Strong;
             using (picture) Draw(picture, new(screen.X + place.X, screen.Y + place.Y));
             drawn = key;
         }
@@ -206,6 +221,7 @@ sealed class Lyrics : Floating
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException) { Store.Log("Songtext: " + e.Message); result = "lrclib.net antwortet gerade nicht."; }
         if (song != mine) return; // the next one runs already
         lines = found;
+        if (found.Length == 0) told = Environment.TickCount64 + 5000;
         Say(found.Length > 0 ? "" : result);
         void Say(string text) { hint = text; Server.BroadcastState(); }
     }

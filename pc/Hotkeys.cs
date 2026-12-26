@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -76,14 +77,25 @@ sealed class Hotkeys : NativeWindow
         var all = Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).Select(t => (string?)t!["keys"]).Where(k => !string.IsNullOrEmpty(k)).Distinct().ToList();
         waiting = null;
         if (!all.Contains(now)) return;
+        _ = Hold(now);
         if (all.Any(k => k!.Split('+') is var more && more.Length > down.Count && down.Keys.All(d => more.Contains(d.ToString())))) waiting = now;
         else Press(now);
     }
 
-    static void Press(string keys)
+    static List<JsonNode> Tiles(string keys, bool risky) => [.. Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).OfType<JsonNode>().Where(t => (string?)t["keys"] == keys && Actions.Risky(t) == risky)];
+    static void Press(string keys) { foreach (var t in Tiles(keys, false)) Server.PressFromKeyboard((string)t["id"]!); }
+
+    /// Going live, ending it and a raid wait until the key has been held, as the finger on the phone has to.
+    static async Task Hold(string keys)
     {
-        foreach (var id in Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).Where(t => (string?)t!["keys"] == keys).Select(t => (string)t!["id"]!))
-            Server.PressFromKeyboard(id);
+        var tiles = Tiles(keys, true);
+        if (tiles.Count == 0) return;
+        for (var i = 0; i < 7; i++)
+        {
+            await Task.Delay(100);
+            if (string.Join("+", down.Keys.Order()) != keys) { Server.Broadcast(new { t = "toast", text = "Zum Auslösen gedrückt halten." }); return; }
+        }
+        foreach (var t in tiles) Server.PressFromKeyboard((string)t["id"]!);
     }
 
     [StructLayout(LayoutKind.Sequential)] struct Device { public ushort Page, Usage; public int Flags; public nint Window; }

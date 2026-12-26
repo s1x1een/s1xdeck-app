@@ -10,6 +10,7 @@ run(async () => {
   const shot = async (p, n) => shots && await p.screenshot({ path: `${shots}/${n}.png` });
 
   await pc.goto(`http://127.0.0.1:${port}/?t=${token}`);
+  await pc.waitForFunction(() => state && opened);
   await pc.evaluate(() => { section = "phone"; openPanel("settings"); });
   await pc.click("text=Code anzeigen");
   const code = await pc.textContent(".code");

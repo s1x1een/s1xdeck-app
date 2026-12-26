@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>s1xdeck Stream-Overlay</title>
+<!-- One overlay for the stream, chosen by its address: a browser source in OBS, see-through. It only listens, and only this PC can open it. -->
+<style>html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }</style>
+<body>
+<script src="/chat.js"></script>
+<script src="/stage.js"></script>
+<script>
+  "use strict";
+  let card, show, look = {};
+  const id = location.pathname.split("/").pop(), draw = () => { card?.stop(); card?.remove(); card = null; if (show?.look) document.body.append(card = stageCard(show.kind, show.look, show.data ?? {}, { ...look, media: name => "/o-media/" + encodeURIComponent(name), sound: true })); };
+  function connect() {
+    const ws = new WebSocket(`ws://${location.host}/ows?w=${encodeURIComponent(id)}`);
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.t === "state") { const changed = JSON.stringify(look) !== JSON.stringify(m.look); look = m.look; if (changed && show) draw(); }
+      else if (m.t === "show") { show = m; draw(); }
+      else if (m.t === "data") { show.data = m.data; card?.data(m.data); }
+      else if (m.t === "event") card?.event(m);
+      else if (m.t === "spin") card?.spin(m.to);
+      else if (m.t === "test") card?.test();
+    };
+    // s1xdeck was closed or updated. What is on the screen stays until it is back.
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+</script>
+</body>
+</html>

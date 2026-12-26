@@ -20,7 +20,7 @@
 <script>
   "use strict";
   let seconds = 0;
-  const token = new URLSearchParams(location.search).get("t"), known = new Set();
+  const known = new Set();
   function add(m, old) {
     if (known.has(m.id) || old && seconds) return;
     known.add(m.id);
@@ -31,7 +31,7 @@
   }
   function connect() {
     let first = true;
-    const ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`ws://${location.host}/ows?w=chat`);
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.t === "state") { seconds = m.chat.seconds; document.body.style.fontSize = m.chat.size + "px"; document.body.classList.toggle("winter", m.look.winter !== "off"); }

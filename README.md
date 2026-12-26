@@ -9,6 +9,8 @@ A free stream deck on your phone. `s1xdeck` runs on your Windows PC, your phone 
 ## What it does
 
 - **Live with OBS:** one button starts the stream and the recording and stops your sounds, another ends both. All your scenes as a list or one button each, switch mics. Your stream key stays in OBS, s1xdeck never needs it.
+- **Stream overlays for OBS:** alerts, goal, countdown that switches the scene, counters, latest people, wheel, camera frame, social bar and a poll in the chat. Each with its own address that only works on your PC, with preview and “Test”.
+- **Twitch:** title and category, marker, poll, prediction, raid, shoutout, ads with the time left, chat rules and ready-made messages by button. Connect once under Settings → Twitch.
 - **One live chat** from Twitch, YouTube and TikTok, on the phone, in its own window and as a see-through overlay for the stream. Right-click a person to see only their messages, or to ban them or time them out in the platform's own view.
 - **Music:** Spotify in the stream as an overlay with cover, song, artist and time left. Lyrics on your own screen over your game: line by line, as karaoke or as single words over the whole screen, in seven styles.
 - **Overlays of your own:** save lyrics, numbers and song under a name, for example one per game. Load them with one tap, pass them on as a code or a file. A grid helps when you move them.
@@ -29,12 +31,16 @@ A free stream deck on your phone. `s1xdeck` runs on your Windows PC, your phone 
 - Switch the camera in Discord without OBS: Discord does not allow that. With OBS it works: the first press sets it up (not while you are live), then you choose “OBS Virtual Camera” in Discord once. OBS stays open beside the clock for that.
 - Read YouTube and TikTok without their web page: you sign in once in a browser window on your PC, and s1xdeck reads the chat that stands there. If the page changes, this can break until the next version.
 - Work over the internet. PC and phone must be in the same Wi-Fi or connected by USB. The connection is not encrypted (http), so only use it in your own network.
+- Counting TikTok gifts, likes and followers by itself. TikTok gives them to no other program. There are goals and counters by button instead.
+- Polls, predictions and ads on Twitch without being an Affiliate. Twitch does not allow it. The poll in the chat always works.
 
 ## Privacy
 
 No account, no ads, no tracking. The program talks to your phone, to the services you connect (OBS, Discord, your chat platforms, Claude Code), if you turn on lyrics it sends title and artist to [lrclib.net](https://lrclib.net), and once a minute it asks s1xdeck.pages.dev whether there is a new version. The QR code for pairing leads over s1xdeck.pages.dev so the app opens, but address and code stand behind the #, which browsers never send. Settings stay in `%APPDATA%\s1xdeck`, chat sign-ins in a browser profile of their own on your PC.
 
 Windows shows a warning at the first start, because the program has no paid signature: **More info → Run anyway**. What the program does stands here in the code, and the checks below run on a real Windows for everybody to see.
+
+Access to Discord and Twitch is stored only on your PC, encrypted by Windows. It never gets to the phone, into an overlay or into a shared deck.
 
 ## How it is built
 

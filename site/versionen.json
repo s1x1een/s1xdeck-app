@@ -1,5 +1,33 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-12-26",
+    "bilder": [
+      "pc-stream",
+      "twitch"
+    ],
+    "de": [
+      "Stream-Overlays für OBS: Alerts, Ziel, Countdown, Zähler, letzte Personen, Glücksrad, Cam-Rahmen, Social-Leiste und Umfrage. Jedes mit eigener Adresse, Vorschau, „Testen“ und „In OBS einfügen“",
+      "Alles einstellbar: Farben, Schrift, Größe, Ecken, Hintergrund, Animation, bei Alerts dazu Bild, Sound und Text für jede Art. Alerts laufen nacheinander, nie übereinander",
+      "Twitch-Knöpfe: Titel und Kategorie, Marker, Umfrage, Vorhersage, Raid, Shoutout, Werbung mit Restzeit, Slow-Modus, nur Follower, Subs oder Emotes, Chat leeren, fertige Nachricht. Einmal verbinden unter Einstellungen → Twitch",
+      "Zuschauer, Follower und Subs von Twitch live auf dem Knopf",
+      "Live gehen, Live beenden und Raid lösen nur noch durch Halten aus, auch bei Tasten am PC",
+      "Neue Anzeigen für Bildschirm, Taskleiste und Stream: Uhr, Aufnahme, Spielzeit, Internet, verlorene Bilder, Countdown. Sortieren, untereinander, Deckkraft, nur im Spiel oder nur live zeigen",
+      "Songtext: steht für ein Lied nirgends einer, sagt s1xdeck das kurz",
+      "Sicherheit: Overlay-Adressen gehen nur noch auf diesem PC und enthalten keinen Schlüssel mehr, alte Quellen in OBS stellt s1xdeck selbst um. Zugangsdaten liegen verschlüsselt auf dem PC"
+    ],
+    "en": [
+      "Stream overlays for OBS: alerts, goal, countdown, counter, latest people, wheel, camera frame, social bar and poll. Each with its own address, preview, “Test” and “Add to OBS”",
+      "Everything can be set: colors, font, size, corners, background, animation, and for alerts a picture, sound and text for every kind. Alerts come one after the other, never on top of each other",
+      "Twitch buttons: title and category, marker, poll, prediction, raid, shoutout, ads with the time left, slow mode, followers, subs or emotes only, clear chat, ready-made message. Connect once under Settings → Twitch",
+      "Viewers, followers and subs from Twitch live on the button",
+      "Going live, ending it and a raid now only work by holding, also with keys on the PC",
+      "New displays for screen, taskbar and stream: clock, recording, playtime, internet, lost frames, countdown. Sort them, stack them, set the opacity, show them only in a game or only live",
+      "Lyrics: if there are none for a song anywhere, s1xdeck says so briefly",
+      "Safety: overlay addresses now only work on this PC and hold no key any more, s1xdeck changes old sources in OBS itself. Credentials are stored encrypted on the PC"
+    ]
+  },
+  {
     "version": "1.4.1",
     "date": "2026-12-26",
     "de": [

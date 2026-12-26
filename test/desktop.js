@@ -5,7 +5,7 @@ const { data, config, wait, ok, until, alive, connect, powershell } = require(".
 const RED = "4278190335", BLUE = "4294901760"; // cameras without cameras: color sources in OBS
 const installed = path.join(process.env.LOCALAPPDATA, "Programs/s1xdeck/s1xdeck.exe"), links = [path.join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs/s1xdeck.lnk"), path.join(process.env.USERPROFILE, "Desktop/s1xdeck.lnk")];
 const entry = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\s1xdeck"]).status === 0;
-const env = { ...process.env, S1XDECK_SITE: "http://127.0.0.1:1", S1XDECK_TWITCH: "ws://127.0.0.1:7701", S1XDECK_CLAUDE: path.join(__dirname, "fakeclaude.cmd"), S1XDECK_TEST_KEYS: "1", S1XDECK_CAMERAS: "Testkamera A|Testkamera B|Testkamera C", S1XDECK_CHAT_PAGES: "http://127.0.0.1:7702", S1XDECK_LYRICS: "http://127.0.0.1:7702" };
+const env = { ...process.env, S1XDECK_SITE: "http://127.0.0.1:1", S1XDECK_TWITCH: "ws://127.0.0.1:7701", S1XDECK_TWITCH_API: "http://127.0.0.1:7703", S1XDECK_CLAUDE: path.join(__dirname, "fakeclaude.cmd"), S1XDECK_TEST_KEYS: "1", S1XDECK_CAMERAS: "Testkamera A|Testkamera B|Testkamera C", S1XDECK_CHAT_PAGES: "http://127.0.0.1:7702", S1XDECK_LYRICS: "http://127.0.0.1:7702" };
 
 const screen = `Add-Type -A System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes; Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);'
 $a = [Windows.Automation.AutomationElement]
@@ -163,6 +163,9 @@ const served = [], pages = {
     fs.writeFileSync(path.join(obsHome, "plugin_config/obs-websocket/config.json"), JSON.stringify({ alerts_enabled: false, auth_required: true, first_load: false, server_enabled: true, server_password: "nur-ein-test", server_port: 4455 }));
     for (const f of ["global.ini", "user.ini"]) fs.writeFileSync(path.join(obsHome, f), "[General]\nFirstRun=true\nEnableAutoUpdates=false\n");
     await part("Kamera", () => require("./kamera.js")());
+    // With the made-up OBS and the made-up Twitch, each as a program of its own.
+    for (const [test, ...args] of [["anzeige", shots], ["buehne", ip, shots], ["twitch", ip, shots]])
+      await part(test, async () => assert.equal(spawnSync(process.execPath, [path.join(__dirname, test + ".js"), ...args.filter(Boolean)], { stdio: "inherit", timeout: 150000 }).status, 0, test));
     spawn(obsExe, ["--multi", "--disable-shutdown-check", "--disable-updater"], { cwd: path.dirname(obsExe), stdio: "ignore" });
   }
   await part("Song", async () => {
@@ -283,6 +286,13 @@ const served = [], pages = {
         await until(() => fetch("http://127.0.0.1:7619/").then(() => true, () => false), "neu gestartet", 30000);
         me = await connect("127.0.0.1");
         await until(async () => await picture() > full / 2, "Overlay kommt von selbst wieder", 20000);
+        // One of the overlays for the stream, with words the real browser of OBS has to draw.
+        me.send({ t: "stage", do: "add", kind: "goal", look: { what: "own", title: "Mein Ziel" } }); await until(() => me.stageadded, "Ziel angelegt");
+        me.send({ t: "stage", do: "value", id: me.stageadded.id, value: 60 }); me.send({ t: "stage", do: "obs", id: me.stageadded.id }); await wait(4000);
+        const drawn = (await obs("GetSourceScreenshot", { sourceName: "s1xdeck " + me.stage.list.find(o => o.id === me.stageadded.id).look.name, imageFormat: "png" })).imageData;
+        assert(drawn.length > 8000, "Ziel im echten OBS: " + drawn.length);
+        if (shots) fs.writeFileSync(path.join(shots, "obs-ziel.png"), drawn.split(",")[1], "base64");
+        me.send({ t: "stage", do: "delete", id: me.stageadded.id });
         ok("Echtes OBS: beide Overlays mit einem Klick in der Szene, einmal und ganz im Bild. OBS darf auch zuerst starten");
       } else console.log("-- OBS nicht geprüft, hier ist keins");
       const mine = (id, mode) => ({ id, x: 0, y: 0, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "music", mode }] });

@@ -69,12 +69,17 @@ static class Server
         foreach (var (path, name, type) in new[] {
             ("/", "index.html", "text/html"), ("/app.js", "app.js", "text/javascript"), ("/icons.js", "icons.js", "text/javascript"),
             ("/style.css", "style.css", "text/css"), ("/icon.png", "icon.png", "image/png"),
-            ("/en.js", "en.js", "text/javascript"), ("/chat.js", "chat.js", "text/javascript"), ("/overlay", "overlay.html", "text/html"),
-            ("/song.js", "song.js", "text/javascript"), ("/song", "songoverlay.html", "text/html"),
+            ("/en.js", "en.js", "text/javascript"), ("/chat.js", "chat.js", "text/javascript"),
+            ("/song.js", "song.js", "text/javascript"), ("/numbers.js", "numbers.js", "text/javascript"), ("/stage.js", "stage.js", "text/javascript"), ("/stageui.js", "stageui.js", "text/javascript"), ("/twitchui.js", "twitchui.js", "text/javascript"), ("/text.woff2", "text.woff2", "font/woff2"),
             ("/logos.svg", "logos.svg", "image/svg+xml"), ("/snow.svg", "snow.svg", "image/svg+xml"), ("/cap.svg", "cap.svg", "image/svg+xml"), ("/lights.svg", "lights.svg", "image/svg+xml"), ("/hat.svg", "hat.svg", "image/svg+xml"), ("/night.svg", "night.svg", "image/svg+xml"),
             ("/p/{page}", "index.html", "text/html") }) // one page in a window of its own
             app.MapGet(path, () => Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, type + (type[0] == 't' ? "; charset=utf-8" : "")));
 
+        // What OBS shows. Without a key, but only for this PC.
+        foreach (var (path, name) in new[] { ("/overlay", "overlay.html"), ("/song", "songoverlay.html"), ("/numbers", "numbers.html"), ("/o/{id}", "stage.html") })
+            app.MapGet(path, (HttpContext c) => Stage.FromHere(c) ? Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, "text/html; charset=utf-8") : Results.NotFound());
+        app.Map("/ows", Stage.Connect);
+        app.MapGet("/o-media/{name}", (HttpContext c, string name) => Stage.FromHere(c) && Stage.Media(name) is { } file ? Results.File(file, "application/octet-stream", enableRangeProcessing: true) : Results.NotFound());
         app.MapPost("/pair", (Delegate)Pair);
         app.MapPost("/home", (Delegate)((HttpContext c) => { if (!Authed(c)) return Results.Unauthorized(); Goto("home"); return Results.Ok(); }));
         // Like the shout in the WLAN, for phones on the cable: proves that this is the PC they know.
@@ -86,7 +91,7 @@ static class Server
             var file = Path.Combine(Store.Media, Path.GetFileName(name));
             return !Authed(c) ? Results.Unauthorized() : !File.Exists(file) ? Results.NotFound() : Results.File(file, "application/octet-stream");
         });
-        app.MapGet("/cover", (HttpContext c) => Authed(c) && Song.Cover is { } cover ? Results.Bytes(cover, "image/png") : Results.NotFound());
+        app.MapGet("/cover", (HttpContext c) => (Authed(c) || Stage.FromHere(c)) && Song.Cover is { } cover ? Results.Bytes(cover, "image/png") : Results.NotFound());
         app.MapGet("/deck", (HttpContext c) =>
         {
             if (!Authed(c)) return Results.Unauthorized();
@@ -126,13 +131,14 @@ static class Server
         Background("Discord", Discord.Loop);
         Background("Sensoren", Pc.Loop);
         Background("Update", Updater.Loop);
+        Background("Twitch", Twitch.Loop);
         Background("Chat", Chat.Start);
         Background("Song", Song.Loop);
         Background("Kabel", Cable.Loop);
         Background("Kameras", Cameras.Loop);
         Background("Claude", WatchClaude);
         // On its own, because slow sensors must not look like a dead connection: phones count on a report every 2 s.
-        Background("Takt", async () => { while (true) { BroadcastState(); await Task.Delay(2000); } });
+        Background("Takt", async () => { while (true) { BroadcastState(); Stage.Tick(); await Task.Delay(2000); } });
     }
 
     static void Background(string name, Func<Task> loop) => Task.Run(async () =>
@@ -260,8 +266,9 @@ static class Server
     {
         t = "state",
         obs = Obs.State,
-        live = Obs.LiveSeconds,
-        discord = Discord.State,
+        live = Obs.LiveSeconds, rec = Obs.RecordSeconds, play = Pc.PlaySeconds, timer = Countdown.Left, net = Pc.Speed is { } net ? new[] { net.Down, net.Up } : null, lost = Obs.Lost,
+        stream = Taskbar.Stream,
+        discord = Discord.State, twitch = Twitch.State,
         levels = Mixer.Levels.Concat(Obs.Levels).ToDictionary(),
         stats = Pc.Stats.Concat(ClaudeLimit.Stats).ToDictionary(), claude = ClaudeLimit.State, screen = ScreenBar.State,
         games = Pc.Games,
@@ -295,6 +302,7 @@ static class Server
         me.Out.Writer.TryWrite(Bytes(new { t = "hello", local = me.Local, pages = Store.Cur.Pages }));
         me.Out.Writer.TryWrite(Bytes(Chat.Recent));
         me.Out.Writer.TryWrite(Bytes(Song.State));
+        me.Out.Writer.TryWrite(Bytes(Stage.State));
         clients[me] = 0;
         BroadcastState();
         var writer = Task.Run(async () =>
@@ -391,8 +399,12 @@ static class Server
                 case "chat": await Chat.Set(m); break;
                 case "overlaylook": Chat.SetOverlay((int?)m["size"], (int?)m["seconds"]); break;
                 case "signin" when (string?)m["site"] is "youtube" or "tiktok": await Chat.SignInAgain((string)m["site"]!); break;
-                case "overlay": await Obs.AddOverlay("s1xdeck Chat", $"http://127.0.0.1:{Port}/overlay?t={Store.Cur.Token}", 576, 648, .02, .38, .6); break;
-                case "songoverlay": await Obs.AddOverlay("s1xdeck Song", $"http://127.0.0.1:{Port}/song?t={Store.Cur.Token}", 680, 680, .02, .03, .5); break;
+                case "overlay": await Obs.AddOverlay("s1xdeck Chat", $"http://127.0.0.1:{Port}/overlay", 576, 648, .02, .38, .6); break;
+                case "twitch" when (string?)m["do"] == "run" && m["action"] is JsonObject act: await Twitch.Run(act, ""); break;
+                case "twitch": await Twitch.Set(m, o => me.Out.Writer.TryWrite(Bytes(o))); break;
+                case "stage": await Stage.Set(m, o => me.Out.Writer.TryWrite(Bytes(o))); break;
+                case "numbersoverlay": await Obs.AddOverlay("s1xdeck Anzeige", $"http://127.0.0.1:{Port}/numbers", 1200, 700, .02, .02, .65); break;
+                case "songoverlay": await Obs.AddOverlay("s1xdeck Song", $"http://127.0.0.1:{Port}/song", 680, 680, .02, .03, .5); break;
                 case "songlook": Song.Set(m); break;
                 case "person": await Chat.OpenPerson((string?)m["id"] ?? ""); break;
                 case "window" when me.Local && (string?)m["page"] is { } own && Store.Cur.Pages.Any(p => (string?)p!["id"] == own): Program.OpenWindow(own); break;
@@ -408,6 +420,8 @@ static class Server
                     if ((string?)m["screen"] is { } screen) Store.Set(c => c with { Screen = Taskbar.Known(screen) });
                     if ((bool?)m["movescreen"] is { } move) ScreenBar.Move(move);
                     if ((string?)m["notice"] is { } notice) Store.Set(c => c with { Notice = Taskbar.Known(notice) });
+                    if ((string?)m["stream"] is { } stream) Store.Set(c => c with { Stream = Taskbar.Known(stream) });
+                    if (m["streambar"] is JsonObject inStream) Store.Set(c => c with { StreamStyle = BarStyle.InStream.With(inStream) });
                     if (m["bar"] is JsonObject s) Store.Set(c => c with { BarStyle = (c.BarStyle ?? new()).With(s) });
                     if (m["screenbar"] is JsonObject over) Store.Set(c => c with { ScreenStyle = BarStyle.OnScreen.With(over) });
                     if ((bool?)m["back"] == true) Store.Set(c => c with { TaskbarAt = null });

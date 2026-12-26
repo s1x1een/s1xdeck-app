@@ -48,10 +48,10 @@ const equal = new Set(["Clip", "Live", "Discord", "Sound", "Hotkey", "Claude", "
   "Dieser Chat ist gerade am PC offen. Schließ ihn dort, oder schreib in einer Kopie weiter."]); // the page asks in its own words
 const known = t => equal.has(t) || t.startsWith("iPhone ") && t.length < 32 || /^(Ctrl|Alt|Win)\+/.test(t) || [t, t + "{}"].some(t => t in EN || patterns.some(r => r.test(t)));
 // Texts for people have a space or a capital letter. The rest are names in the code.
-const js = texts(read("web/app.js")), html = [...read("web/index.html").matchAll(/>([^<>]*[a-zäöü]{3}[^<>]*)<|(?:aria-label|placeholder)="([^"]+)"/g)].map(m => (m[1] ?? m[2]).trim());
+const js = texts(read("web/app.js") + "\n" + read("web/stageui.js") + "\n" + read("web/twitchui.js")), html = [...read("web/index.html").matchAll(/>([^<>]*[a-zäöü]{3}[^<>]*)<|(?:aria-label|placeholder)="([^"]+)"/g)].map(m => (m[1] ?? m[2]).trim());
 const icons = Object.values(new Function(read("web/icons.js") + "; return ICONS")()).map(i => i[0]);
 const pages = JSON.parse(read("web/default.json")).flatMap(p => [p.name, ...p.tiles.map(t => t.label)]);
-const cs = fs.readdirSync(pc).filter(f => f.endsWith(".cs") && !["Setup.cs", "RightClick.cs", "Taskbar.cs"].includes(f)).flatMap(f => texts(read(f).replace(/Store\.Log\([^\n]*|Program\.Text\([^\n]*|(?<!\w)Text\(\$?"[^\n]*|SELECT[^\n]*/g, "")));
+const cs = fs.readdirSync(pc).filter(f => f.endsWith(".cs") && !["Setup.cs", "RightClick.cs", "Taskbar.cs"].includes(f)).flatMap(f => texts(read(f).replace(/Store\.Log\([^\n]*|(?<!\w)T\("[^\n]*|Program\.Text\([^\n]*|(?<!\w)Text\(\$?"[^\n]*|SELECT[^\n]*/g, "")));
 const german = /[äöüßÄÖÜ„…–]|\b(ist|der|die|das|den|dem|und|oder|nicht|kein|keine|im|in|am|an|aus|auf|mit|zu|von|bei|dein|deine|dich|du|es|ein|eine|einen|war|wird|gibt|Fehler|Neu|Suche|Warte)\b/;
 const code = [/^[\w-]*$/, /^[a-z][\w-]*( [a-z][\w-]*)*$/, /[;{(]--|^grid-area|px\)|^\)|gradient|^#|^https?:|^\/|^\.|^linear|mask|^translate|^cubic|^\(|^var\(|charset|max-age/];
 const missing = [...new Set([

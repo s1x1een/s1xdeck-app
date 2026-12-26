@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>s1xdeck Anzeige</title>
+<!-- Numbers for the stream, such as how long it is live: a browser source in OBS, see-through. -->
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; } body { padding: 6px; box-sizing: border-box; }</style>
+<body>
+<script src="/numbers.js"></script>
+<script>
+  "use strict";
+  let card, last = "", look = {};
+  function connect() {
+    const ws = new WebSocket(`ws://${location.host}/ows?w=numbers`);
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.t === "state") look = m.look;
+      if (m.t !== "numbers") return;
+      // The seconds run by themselves. It is only drawn anew when something else has changed, or when they are off.
+      const same = JSON.stringify([m.numbers.map(p => p.seconds == null ? p : { ...p, seconds: 0, value: "" }), m.stream.bar, look.accent, look.winter]), off = m.numbers.some((p, i) => p.seconds != null && Math.abs(p.seconds - card?.now(i)) > 1.5);
+      if (same === last && !off) return;
+      last = same;
+      const began = performance.now(), parts = m.numbers;
+      card?.remove();
+      card = numbersCard(parts, m.stream.bar, look.accent, look.winter);
+      card.now = i => parts[i]?.seconds + (parts[i]?.kind === "timer" ? -1 : 1) * (performance.now() - began) / 1000;
+      card.style.fontSize = m.stream.bar.size * 1.6 + "px";
+      document.body.append(card);
+    };
+    ws.onclose = () => { card?.remove(); [card, last] = [null, ""]; setTimeout(connect, 2000); };
+  }
+  setInterval(() => card?.tick(), 250);
+  connect();
+</script>
+</body>
+</html>

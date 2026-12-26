@@ -46,7 +46,7 @@ static class Deck
             }
             deck = JsonNode.Parse(Read(zip.GetEntry("deck.json"), 20 << 20));
             if (deck is not JsonObject || pages(deck)?.DeepClone() is not JsonArray list || !Store.ValidPages(list)) throw broken;
-            foreach (var name in Files(list).Select(f => (string)f.In[f.Key]!).Append(Behind(deck)).Where(n => n != "").Distinct())
+            foreach (var name in Files(list).Select(f => (string)f.In[f.Key]!).Append(Behind(deck)).Concat(Stage.Media(deck["stage"])).Where(n => n != "").Distinct())
                 if (name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && types.Contains(Path.GetExtension(name).ToLowerInvariant()) && zip.GetEntry("media/" + name) is { } e) files[name] = Read(e, 100 << 20);
         }
         catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or InvalidOperationException) { throw broken; }
@@ -58,7 +58,7 @@ static class Deck
     public static void Save(Stream to)
     {
         var c = Store.Cur;
-        Pack(to, new JsonObject { ["s1xdeck"] = 1, ["pages"] = c.Pages.DeepClone(), ["accent"] = c.Accent, ["background"] = c.Background, ["picture"] = c.Picture, ["dim"] = c.Dim, ["overlays"] = new JsonArray([.. Overlays.Codes.Select(o => (JsonNode)o!)]) }, Media(c.Pages).Append(c.Picture ?? ""));
+        Pack(to, new JsonObject { ["s1xdeck"] = 1, ["pages"] = c.Pages.DeepClone(), ["accent"] = c.Accent, ["background"] = c.Background, ["picture"] = c.Picture, ["dim"] = c.Dim, ["overlays"] = new JsonArray([.. Overlays.Codes.Select(o => (JsonNode)o!)]), ["stage"] = c.Stage?.DeepClone() }, Media(c.Pages).Append(c.Picture ?? "").Concat(Stage.Media(c.Stage)));
     }
 
     /// Replaces the deck.
@@ -73,6 +73,7 @@ static class Deck
         // Added to those that are here. The same one again, as after bringing a deck back, is not needed twice.
         var known = Overlays.Codes.ToHashSet();
         foreach (var o in (deck["overlays"] as JsonArray ?? []).Take(200)) if (o is JsonValue v && v.TryGetValue<string>(out var code) && !known.Contains(code)) try { Overlays.Add(code); } catch (Exception e) { Store.Log("Overlay: " + e.Message); }
+        Stage.Import(deck["stage"], names);
         File.Move(Before + ".tmp", Before, overwrite: true);
     }
 

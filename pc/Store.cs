@@ -10,7 +10,7 @@ record Config(string Token, bool Admin, string? Device, JsonArray Pages,
     string? Lang = null, string? Accent = null, string? Background = null, ChatSettings? Chat = null, // Lang: "de", "en" or not asked yet
     string? Taskbar = null, int? TaskbarAt = null, string? Notice = null, BarStyle? BarStyle = null, // what the taskbar and the notification on the phone show, "" is nothing
     SongLook? Song = null, LyricsLook? Lyrics = null, string? Code = null, bool Cable = false, string? Picture = null, int Dim = 55, string? Winter = null, OverlaySet[]? Overlays = null, BarStyle? ScreenStyle = null,
-    Window? ClaudeFive = null, Window? ClaudeWeek = null, string? Screen = null, Spot? ScreenAt = null, JsonObject? Big = null, bool CamPage = false); // Code: for pairing, stays the same. Picture: behind the deck, Dim: how dark in percent. Winter: "snow", "still" (nothing moves), "off", or by itself from December to February
+    Window? ClaudeFive = null, Window? ClaudeWeek = null, string? Screen = null, Spot? ScreenAt = null, JsonObject? Big = null, bool CamPage = false, string? Stream = null, BarStyle? StreamStyle = null, JsonObject? Stage = null, JsonObject? StageData = null, string? TwitchApp = null, string? TwitchToken = null, JsonArray? TwitchTitles = null); // Code: for pairing, stays the same. Picture: behind the deck, Dim: how dark in percent. Winter: "snow", "still" (nothing moves), "off", or by itself from December to February
 
 static class Store
 {
@@ -33,6 +33,7 @@ static class Store
                 if (c is { Token.Length: > 0 } && ValidPages(c.Pages))
                 {
                     Cur = c;
+                    HideSecrets();
                     if (c.Version >= current) return;
                     File.Copy(file, file + ".vorher", overwrite: true);
                     if (c.Version < 3) using (var before = File.Create(Deck.Before)) Deck.Save(before); // the settings offer to bring it back
@@ -45,6 +46,21 @@ static class Store
             File.Move(file, file + ".kaputt", overwrite: true);
         }
         Set(_ => new Config(RandomNumberGenerator.GetHexString(32, true), false, null, DefaultPages(), Version: current));
+    }
+
+    /// Versions before 1.5 kept them in the open, also in the copies of this file.
+    static void HideSecrets()
+    {
+        if (!Secret.Hidden(Cur.DiscordSecret) || !Secret.Hidden(Cur.DiscordToken)) Set(c => c with { DiscordSecret = Secret.Hide(c.DiscordSecret), DiscordToken = Secret.Hide(c.DiscordToken) });
+        foreach (var copy in new[] { file + ".vorher", file + ".kaputt" })
+            try
+            {
+                if (!File.Exists(copy)) continue;
+                var text = File.ReadAllText(copy);
+                var clean = System.Text.RegularExpressions.Regex.Replace(text, @"(""Discord(?:Secret|Token)""\s*:\s*)""(?!dpapi:)[^""]*""", "$1null");
+                if (clean != text) File.WriteAllText(copy, clean);
+            }
+            catch (IOException e) { Log("Kopie: " + e.Message); }
     }
 
     public static void Set(Func<Config, Config> change)

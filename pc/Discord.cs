@@ -35,7 +35,7 @@ static class Discord
         if (id != "" || secret != "")
         {
             if (!id.All(char.IsAsciiDigit) || id.Length is < 15 or > 22 || secret.Length < 20) throw new Exception("Client-ID (nur Zahlen) und Client-Secret aus dem Discord-Portal kopieren.");
-            Store.Set(c => c with { DiscordId = id, DiscordSecret = secret, DiscordToken = null });
+            Store.Set(c => c with { DiscordId = id, DiscordSecret = Secret.Hide(secret), DiscordToken = null });
         }
         problem = null;
         ask = true;
@@ -103,7 +103,7 @@ static class Discord
         {
             JsonNode? token = null;
             if (!ask && DateTime.UtcNow < access.Until) { }
-            else if (!ask && c.DiscordToken != null) token = await Token(c, new() { ["grant_type"] = "refresh_token", ["refresh_token"] = c.DiscordToken });
+            else if (!ask && c.DiscordToken != null) token = await Token(c, new() { ["grant_type"] = "refresh_token", ["refresh_token"] = Secret.Show(c.DiscordToken) ?? "" });
             else
             {
                 ask = false; // one popup per click, never in a loop
@@ -122,7 +122,7 @@ static class Discord
             {
                 video = ((string?)token["scope"] ?? "").Contains("rpc.video.write");
                 access = ((string)token["access_token"]!, DateTime.UtcNow.AddSeconds((int)token["expires_in"]! - 600));
-                Store.Set(n => n with { DiscordToken = (string)token["refresh_token"]! }); // Discord hands out a new one each time
+                Store.Set(n => n with { DiscordToken = Secret.Hide((string)token["refresh_token"]!) }); // Discord hands out a new one each time
             }
             await Request("AUTHENTICATE", new() { ["access_token"] = access.Token });
             Voice(await Request("GET_VOICE_SETTINGS", []));
@@ -149,7 +149,7 @@ static class Discord
     static async Task<JsonNode?> Token(Config c, Dictionary<string, string> form)
     {
         form["client_id"] = c.DiscordId!;
-        form["client_secret"] = c.DiscordSecret!;
+        form["client_secret"] = Secret.Show(c.DiscordSecret) ?? "";
         using var r = await http.PostAsync(api + "/oauth2/token", new FormUrlEncodedContent(form));
         var body = await r.Content.ReadAsStringAsync();
         if (r.IsSuccessStatusCode) return JsonNode.Parse(body);

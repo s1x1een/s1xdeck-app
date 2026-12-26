@@ -8,17 +8,16 @@
 <script src="/song.js"></script>
 <script>
   "use strict";
-  const token = new URLSearchParams(location.search).get("t");
   let card, last, color = "", winter = "off";
   function draw() {
     card?.remove();
     card = null;
     if (!last?.song) return;
     const { song, look } = last;
-    document.body.append(card = songCard(song, look, color, song.picture ? `/cover?t=${encodeURIComponent(token)}&n=${song.picture}` : "", winter));
+    document.body.append(card = songCard(song, look, color, song.picture ? `/cover?n=${song.picture}` : "", winter));
   }
   function connect() {
-    const ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`ws://${location.host}/ows?w=song`);
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.t === "song") { last = m; draw(); }

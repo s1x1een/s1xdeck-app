@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 using LibreHardwareMonitor.Hardware;
@@ -11,6 +12,12 @@ static class Pc
 {
     public static Dictionary<string, int?> Stats { get; private set; } = [];
     public static List<string> Games { get; private set; } = [];
+    /// Since when the game has been running.
+    static (string Name, DateTime Since)? playing;
+    public static int? PlaySeconds => playing is { } p ? (int)(DateTime.UtcNow - p.Since).TotalSeconds : null;
+    /// Megabits per second.
+    public static (double Down, double Up)? Speed { get; private set; }
+    static (long Down, long Up, long At)? counted;
     /// "Artist - Title", or null while Spotify is paused or hidden.
     public static string? Song { get; private set; }
     /// Asked anew each time: PawnIo.IsInstalled keeps its first answer, also after the driver was installed.
@@ -28,6 +35,7 @@ static class Pc
         while (true)
         {
             try { Stats = Read(hw); } catch (Exception e) { Store.Log("Sensoren: " + e.Message); }
+            try { Speed = Internet(); } catch (Exception e) { Store.Log("Internet: " + e.Message); }
             try { (Games, Song) = LookAtWindows(); } catch (Exception e) { Store.Log("Spiele: " + e.Message); }
             try { Mixer.Read(); } catch (Exception e) { Store.Log("Lautstärke: " + e.Message); }
             await Task.Delay(2000);
@@ -52,6 +60,15 @@ static class Pc
             ["gpuTemp"] = Value(gpu, SensorType.Temperature, "GPU Core", "GPU Hot Spot"),
             ["ram"] = (int)(100 - 100 * mem.AvailablePhysicalMemory / mem.TotalPhysicalMemory),
         };
+    }
+
+    static (double, double)? Internet()
+    {
+        // Only what leads to the internet. Virtual networks would count everything a second time.
+        var all = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Count > 0).Select(n => n.GetIPStatistics()).ToList();
+        var (now, before) = ((Down: all.Sum(s => s.BytesReceived), Up: all.Sum(s => s.BytesSent), At: Environment.TickCount64), counted);
+        counted = now;
+        return before is { } b && now.At > b.At ? (Math.Max(0, now.Down - b.Down) * .008 / (now.At - b.At), Math.Max(0, now.Up - b.Up) * .008 / (now.At - b.At)) : null;
     }
 
     static int? Value(IHardware? h, SensorType type, params string[] names)
@@ -120,6 +137,7 @@ static class Pc
         foreach (var (_, pid, title) in Titles()) windows[pid] = title;
 
         var result = new SortedSet<string>();
+        var since = new Dictionary<string, DateTime>();
         string? song = null;
         foreach (var (pid, title) in windows)
         {
@@ -130,8 +148,15 @@ static class Pc
             }
             // Spotify shows the running song as its window title, and only its own name while paused.
             else if (path.EndsWith(@"\Spotify.exe", StringComparison.OrdinalIgnoreCase)) { if (title.Contains(" - ")) song = title; }
-            else if (IsGame(path, known)) result.Add(GameName(path, FileVersionInfo.GetVersionInfo(path).ProductName));
+            else if (IsGame(path, known))
+            {
+                var name = GameName(path, FileVersionInfo.GetVersionInfo(path).ProductName);
+                result.Add(name);
+                // Some games do not tell when they started. Then it counts from when it was first seen.
+                try { using var p = Process.GetProcessById((int)pid); since[name] = p.StartTime.ToUniversalTime(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or ArgumentException or InvalidOperationException) { }
+            }
         }
+        playing = result.FirstOrDefault() is not { } first ? null : playing?.Name == first ? playing : (first, since.GetValueOrDefault(first, DateTime.UtcNow));
         return ([.. result], song);
     }
 

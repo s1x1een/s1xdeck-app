@@ -214,6 +214,9 @@ static class Actions
 
     static JsonNode? Tile(string? id) => Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).FirstOrDefault(t => (string?)t!["id"] == id);
 
+    /// Must not happen by a touch in passing.
+    public static bool Risky(JsonNode tile) => tile["actions"]!.AsArray().Any(a => (string?)a!["type"] == "stream" || (string?)a["type"] == "twitch" && (string?)a["mode"] == "raid");
+
     public static async Task Run(JsonNode a, string pick)
     {
         string Text(string key) => (string?)a[key] is { Length: > 0 } text ? text : key == "name" ? pick : "";
@@ -226,6 +229,9 @@ static class Actions
                 break;
             case "music": await Song.Control(Text("mode")); break;
             case "lyrics": Lyrics.Switch(Text("mode")); break;
+            case "twitch": await Twitch.Run(a, pick); break;
+            case "stage": Stage.Do(Text("name"), Text("mode"), (int?)a["row"] ?? 0); break;
+            case "timer": Countdown.Set(Text("mode"), (double?)a["minutes"] ?? 5); break;
             case "overlay": Overlays.Load(Text("name")); break;
             case "scene" when Text("name") == "": throw new Exception("Bei diesem Knopf ist noch keine Szene gewählt.");
             case "text": await Keyboard.Type(Text("text")); break;

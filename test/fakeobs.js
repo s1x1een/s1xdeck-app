@@ -34,7 +34,7 @@ module.exports = (cameras, port = 4455) => {
     SetSceneItemEnabled: d => { item(d).on = d.sceneItemEnabled; return {}; },
     GetInputPropertiesListPropertyItems: d => input(d.inputName) && { propertyItems: [...cameras, "OBS Virtual Camera"].map(n => ({ itemName: n, itemValue: device(n) })) },
     GetVideoSettings: () => ({ baseWidth: 1920, baseHeight: 1080 }),
-    GetStreamStatus: () => ({ ...off, outputActive: me.live }), GetRecordStatus: () => off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; }, StopVirtualCam: () => { me.vcam = false; return {}; },
+    GetStreamStatus: () => ({ ...off, outputActive: me.live, outputDuration: Date.now() - (me.since ?? Date.now()), outputSkippedFrames: me.skipped ?? 0, outputTotalFrames: me.frames ?? 0 }), GetRecordStatus: () => me.records ? { outputActive: true, outputDuration: Date.now() - me.records } : off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; }, StopVirtualCam: () => { me.vcam = false; return {}; },
     GetSceneCollectionList: () => ({ currentSceneCollectionName: me.collection, sceneCollections: me.collections }), CreateSceneCollection: d => load(d.sceneCollectionName), SetCurrentSceneCollection: d => load(d.sceneCollectionName),
   };
   const server = new wsServer({ port, host: "127.0.0.1" });

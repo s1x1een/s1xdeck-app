@@ -28,7 +28,21 @@ abstract class Layer : Form
     protected void ToFront(int x, int y) => SetWindowPos(Handle, -1, x, y, 0, 0, 0x11 /* keep size and focus */);
 
     /// Where Draw has put it. Left and Top still say the old place for a moment.
-    protected Point Spot { get; private set; }
+    protected Point Spot { get; private protected set; }
+
+    /// How strong it is as a whole, in percent.
+    protected int Strong { get; set; } = 100;
+    /// Uses the transparency of the picture, and that of the whole on top.
+    int Blend => 0x01000000 | 255 * Strong / 100 << 16;
+
+    /// Only how strong it is and where, without painting again.
+    protected void Fade(int strong, int x, int y)
+    {
+        (Strong, Spot) = (strong, new(x, y));
+        var blend = Blend;
+        UpdateLayeredWindow(Handle, 0, 0, 0, 0, 0, 0, ref blend, 2);
+        ToFront(x, y);
+    }
 
     /// Picture, size and place change in one go, or a wider picture would stick out for a moment.
     protected void Draw(Bitmap picture, Point at)
@@ -39,7 +53,7 @@ abstract class Layer : Form
         var before = SelectObject(memory, bits);
         try
         {
-            var (size, from, blend) = (picture.Size, Point.Empty, 0x01FF0000 /* use the transparency of the picture */);
+            var (size, from, blend) = (picture.Size, Point.Empty, Blend);
             UpdateLayeredWindow(Handle, screen, ref at, ref size, memory, ref from, 0, ref blend, 2);
             Bounds = new(at, size);
         }
@@ -78,6 +92,7 @@ abstract class Layer : Form
     [DllImport("user32.dll")] static extern nint GetDC(nint window);
     [DllImport("user32.dll")] static extern int ReleaseDC(nint window, nint dc);
     [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(nint window, nint screen, ref Point at, ref Size size, nint from, ref Point corner, int key, ref int blend, int flags);
+    [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(nint window, nint screen, nint at, nint size, nint from, nint corner, int key, ref int blend, int flags);
     [DllImport("gdi32.dll")] static extern nint CreateCompatibleDC(nint dc);
     [DllImport("gdi32.dll")] static extern nint SelectObject(nint dc, nint o);
     [DllImport("gdi32.dll")] static extern bool DeleteObject(nint o);
@@ -125,7 +140,7 @@ abstract class Floating : Layer
         }
         else at = new(Math.Clamp(x - size.Width / 2, screen.Left, Math.Max(screen.Left, screen.Right - size.Width)), Math.Clamp(y, screen.Top, Math.Max(screen.Top, screen.Bottom - size.Height)));
         if (Moving && Grabbed == null) (grid ??= new()).Show(screen, null, null);
-        if (picture != null) Draw(picture, at);
+        if (picture != null) Draw(picture, at); else Spot = at;
         if (!Visible) Show();
         ToFront(at.X, at.Y);
     }

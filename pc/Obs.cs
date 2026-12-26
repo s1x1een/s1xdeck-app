@@ -30,7 +30,10 @@ static partial class Obs
     public static object State { get; private set; } = new { connected = false, hint = "Suche OBS …" };
     public static event Action? Changed;
     public static Dictionary<string, int> Levels { get; private set; } = [];
-    static DateTime? liveSince;
+    static DateTime? liveSince, recordSince;
+    public static int? RecordSeconds => recordSince is { } t ? (int)(DateTime.UtcNow - t).TotalSeconds : null;
+    /// Percent of the pictures that never reached the platform, because the internet was too slow. Null: not live.
+    public static double? Lost { get; private set; }
     public static int? LiveSeconds => liveSince is { } t ? (int)(DateTime.UtcNow - t).TotalSeconds : null;
 
     public static async Task Loop()
@@ -42,7 +45,7 @@ static partial class Obs
             (ws, ready) = (null, false);
             foreach (var w in waiting.Values) w.TrySetException(new Exception("OBS ist nicht verbunden."));
             waiting.Clear();
-            liveSince = null;
+            (liveSince, recordSince, Lost) = (null, null, null);
             Levels = [];
             Publish(new { connected = false, hint, setup = hint == enable });
             await Task.Delay(3000);
@@ -114,14 +117,19 @@ static partial class Obs
         try
         {
             foreach (var name in (await Request("GetInputList", new() { ["inputKind"] = "browser_source" }))!["inputs"]!.AsArray().Select(i => (string)i!["inputName"]!).Where(n => n.StartsWith("s1xdeck ")))
-                await Request("PressInputPropertiesButton", new() { ["inputName"] = name, ["propertyName"] = "refreshnocache" });
+            {
+                // Before 1.5 the address held the key of the deck.
+                if ((string?)(await Try("GetInputSettings", new() { ["inputName"] = name }))?["inputSettings"]?["url"] is { } url && url.StartsWith($"http://127.0.0.1:{Server.Port}/") && url.Contains("?t="))
+                    await Request("SetInputSettings", new() { ["inputName"] = name, ["inputSettings"] = new JsonObject { ["url"] = url.Split('?')[0] } });
+                await Try("PressInputPropertiesButton", new() { ["inputName"] = name, ["propertyName"] = "refreshnocache" });
+            }
         }
         catch (Exception e) { Store.Log("OBS: " + e.Message); }
         while (!stop.IsCancellationRequested)
         {
             try
             {
-                await changed.WaitAsync(stop);
+                if (!await changed.WaitAsync(liveSince == null ? -1 : 4000, stop)) { Stream(await Try("GetStreamStatus")); continue; }
                 await Task.Delay(40, stop); // one refresh for a burst of events
                 while (changed.Wait(0)) { }
                 await Refresh();
@@ -167,8 +175,9 @@ static partial class Obs
         cameras = cams;
         if (cams.Count == 0) plugged = null;
         else plugged ??= await Plugged(cams[0]);
-        var stream = await Try("GetStreamStatus");
-        liveSince = (bool?)stream?["outputActive"] == true ? DateTime.UtcNow - TimeSpan.FromMilliseconds((double)stream["outputDuration"]!) : null;
+        Stream(await Try("GetStreamStatus"));
+        var record = await Try("GetRecordStatus");
+        recordSince = Since(record);
         items = found;
         var onAir = (string?)list["currentProgramSceneName"];
         Camera? shown = null, discord = null;
@@ -186,9 +195,16 @@ static partial class Obs
             cam = Known(shown), view = how ?? "off", dcamdev = Known(discord), hasCam = cams.Count > 0, camSources = cams.Select(c => c.Source),
             mute = audio,
             stream = liveSince != null,
-            record = await Active("GetRecordStatus"),
+            record = recordSince != null,
             vcam = await Active("GetVirtualCamStatus"),
         });
+    }
+
+    static DateTime? Since(JsonNode? output) => (bool?)output?["outputActive"] == true ? DateTime.UtcNow - TimeSpan.FromMilliseconds((double?)output["outputDuration"] ?? 0) : null;
+    static void Stream(JsonNode? s)
+    {
+        liveSince = Since(s);
+        Lost = liveSince == null ? null : 100 * ((double?)s!["outputSkippedFrames"] ?? 0) / Math.Max(1, (double?)s["outputTotalFrames"] ?? 0);
     }
 
     static async Task<bool> Active(string request) => (bool?)(await Try(request))?["outputActive"] == true;
