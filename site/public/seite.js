@@ -58,7 +58,7 @@ addEventListener("DOMContentLoaded", async () => {
   }
 
   const bilder = [["pc", "Am PC: Start", "On the PC: start page"], ["start", "Am Handy: Start", "On the phone: start page"], ["pc-live", "Am PC: live gehen", "On the PC: going live"], ["live", "Am Handy: live gehen", "On the phone: going live"],
-    ["chat", "Chat aus drei Plattformen", "Chat from three platforms"], ["mischpult", "Mischpult", "Mixer"], ["discord", "Discord", "Discord"], ["claude", "Claude Code am Handy", "Claude Code on the phone"]];
+    ["chat", "Chat aus drei Plattformen", "Chat from three platforms"], ["pc-kameras", "Kamera-Mischpult am PC", "Camera mixer on the PC"], ["kameras", "Kamera-Mischpult am Handy", "Camera mixer on the phone"], ["teilen", "Seite an Freunde schicken", "Send a page to friends"], ["mischpult", "Mischpult", "Mixer"], ["discord", "Discord", "Discord"], ["claude", "Claude Code am Handy", "Claude Code on the phone"]];
   const bild = (name, ...titel) => ["de", "en"].map((lang, i) => {
     const breit = name.startsWith("pc"), f = make("figure", {}, make("img", { loading: "lazy", width: breit ? 1180 : 400, height: breit ? 760 : 800, alt: titel[i], src: `/bilder/${lang}-${name}.webp`, className: breit ? "fenster" : "handy" }), make("figcaption", { textContent: titel[i] }));
     f.lang = lang;

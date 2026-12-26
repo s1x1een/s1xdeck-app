@@ -45,7 +45,7 @@ static class Cameras
                 {
                     ["id"] = "kameras", ["name"] = "Kameras", ["cols"] = 4, ["game"] = "", ["tiles"] = new JsonArray(
                         Tile("kameras-mix", 0, 0, 4, 4, "", "", "cams"),
-                        Tile("kameras-discord", 0, 4, 2, 1, "Discord: Kamera wechseln", "i:switch-camera", "", new JsonObject { ["type"] = "dcamdev", ["name"] = "next" }),
+                        Tile("kameras-discord", 0, 4, 2, 1, "Discord-Cam wechseln", "i:switch-camera", "", new JsonObject { ["type"] = "dcamdev", ["name"] = "next" }),
                         Tile("kameras-dcam", 2, 4, 2, 1, "Discord-Kamera", "i:video", "", new JsonObject { ["type"] = "dcam", ["mode"] = "toggle" })),
                 });
             return c with { Pages = pages, CamPage = true };

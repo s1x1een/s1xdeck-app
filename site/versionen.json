@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.4.0",
+    "date": "2026-12-26",
+    "bilder": [
+      "pc-kameras",
+      "kameras",
+      "teilen"
+    ],
+    "de": [
+      "Kamera in Discord wechseln: Ein Knopf schaltet zwischen deinen Kameras um, auch mitten im Anruf. Dafür läuft OBS im Hintergrund, und du wählst in Discord einmal „OBS Virtual Camera“",
+      "Kamera-Mischpult: neue Seite „Kameras“ mit jeder Kamera als Knopf, dazu Klein, Fullcam, Reaction und Aus. Stream und Discord getrennt",
+      "Knöpfe für „Fullcam“, „Reaction“ und für jede Kamera einzeln. Noch einmal drücken bringt die Kamera genau an ihren alten Platz",
+      "Seiten verschicken: oben auf eine Seite lange drücken oder Rechtsklick, dann als Code oder als Datei. Wer sie einfügt, sieht vorher, was jeder Knopf macht",
+      "Mehr für Seiten: kopieren, Emoji und Farbe in der Leiste, alle Knöpfe auf einmal einfärben",
+      "Mischpult: Kanäle und ganze Kategorien löschen, umsortieren und wieder zeigen, auch am Handy",
+      "Bearbeiten am Handy: Knopf antippen, dann ziehen, größer oder kleiner machen, kopieren, löschen, ohne dass ein Fenster davor liegt",
+      "Android-App 1.4.0: Das Deck dreht mit, oder du stellst es fest auf quer oder hoch. Bitte einmal neu laden"
+    ],
+    "en": [
+      "Switch the camera in Discord: one button changes between your cameras, even in the middle of a call. OBS runs in the background for that, and you choose “OBS Virtual Camera” in Discord once",
+      "Camera mixer: new page “Cameras” with a button for every camera, plus small, full camera, reaction and off. Stream and Discord separately",
+      "Buttons for “full camera”, “reaction” and each single camera. Press again and the camera goes back to exactly where it was",
+      "Send pages: hold a page at the top or right-click it, then send it as a code or a file. Whoever adds it sees first what every button does",
+      "More for pages: copy them, emoji and color in the bar, color all buttons at once",
+      "Mixer: delete channels and whole categories, change their order and bring them back, on the phone too",
+      "Editing on the phone: tap a button, then drag it, make it bigger or smaller, copy or delete it, with no window in the way",
+      "Android app 1.4.0: the deck turns along, or you fix it sideways or upright. Please download it once again"
+    ]
+  },
+  {
     "version": "1.3.3",
     "date": "2026-12-26",
     "de": [

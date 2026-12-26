@@ -240,11 +240,11 @@ static partial class Obs
         await busy.WaitAsync();
         try
         {
+            var first = !await Aimed(); // before anything changes and OBS writes its file
             await Room();
             var now = (await In(ForDiscord)).Find(s => s.On);
             if (id is "" or "next") id = Next(now?.Cam);
             var cam = await SourceOf(id, cameras.FirstOrDefault());
-            var first = !await Aimed();
             if (first) await Aim();
             var shots = await In(ForDiscord);
             var shot = await Put(ForDiscord, shots, cam, null);
@@ -303,16 +303,21 @@ static partial class Obs
     // What the virtual camera shows stands only in the file of the scene collection. OBS reads it when it loads the collection.
     static readonly string collections = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"obs-studio\basic\scenes");
 
-    static string? FileOf(string collection)
+    /// OBS replaces the file whenever something changes, so for a moment it is not there or cannot be read.
+    static async Task<(string Path, JsonNode All)?> FileOf(string collection)
     {
-        foreach (var f in Directory.Exists(collections) ? Directory.GetFiles(collections, "*.json") : [])
-            try { if ((string?)JsonNode.Parse(File.ReadAllText(f))?["name"] == collection) return f; }
-            catch (Exception e) when (e is IOException or System.Text.Json.JsonException) { }
+        for (var i = 0; i < 10; i++, await Task.Delay(100))
+            foreach (var f in Directory.Exists(collections) ? Directory.GetFiles(collections, "*.json") : [])
+                try
+                {
+                    using var text = new StreamReader(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)); // must not keep OBS from writing
+                    if (JsonNode.Parse(await text.ReadToEndAsync()) is { } all && (string?)all["name"] == collection) return (f, all);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
         return null;
     }
 
-    static async Task<bool> Aimed() => FileOf((string)(await Request("GetSceneCollectionList"))!["currentSceneCollectionName"]!) is { } file
-        && JsonNode.Parse(await File.ReadAllTextAsync(file))?["virtual-camera"] is { } v && (int?)(v["type2"] ?? v["type"]) == 1 && (string?)v["scene"] == ForDiscord;
+    static async Task<bool> Aimed() => (await FileOf((string)(await Request("GetSceneCollectionList"))!["currentSceneCollectionName"]!))?.All["virtual-camera"] is { } v && (int?)(v["type2"] ?? v["type"]) == 1 && (string?)v["scene"] == ForDiscord;
 
     /// Points the virtual camera at our scene: leaves the collection for a moment, changes its file, comes back.
     static async Task Aim()
@@ -327,15 +332,14 @@ static partial class Obs
         {
             if (spare == null) await Request("CreateSceneCollection", new() { ["sceneCollectionName"] = other }, 20);
             else await Request("SetCurrentSceneCollection", new() { ["sceneCollectionName"] = spare }, 20);
-            var file = FileOf(now) ?? throw new Exception("Die Szenen von OBS sind nicht zu finden.");
-            var all = JsonNode.Parse(await File.ReadAllTextAsync(file))!;
+            var (file, all) = await FileOf(now) ?? throw new Exception("Die Szenen von OBS sind nicht zu finden.");
             File.Copy(file, file + ".vor-s1xdeck", overwrite: true);
             all["virtual-camera"] = new JsonObject { ["type2"] = 1, ["type"] = 1, ["scene"] = ForDiscord }; // type: OBS before version 30
             await File.WriteAllTextAsync(file + ".neu", all.ToJsonString());
             File.Move(file + ".neu", file, overwrite: true);
         }
         finally { await Request("SetCurrentSceneCollection", new() { ["sceneCollectionName"] = now }, 20); }
-        if (spare == null || spare == other) try { if (FileOf(other) is { } left) File.Delete(left); } catch (IOException) { }
+        if (spare == null || spare == other) try { if (await FileOf(other) is { } left) File.Delete(left.Path); } catch (IOException) { }
         await Task.Delay(300);
     }
 }

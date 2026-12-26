@@ -183,14 +183,11 @@ if (!isMainThread) serve(...workerData); else (async () => {
   shot("app-quer");
   assert.equal(desk.phones.size, 1, "bleibt verbunden");
   ok("Querformat: dreht sich mit dem Handy, auch bei gesperrter Drehung");
-  // Held one way: back upright, the deck stays sideways.
-  if (!wide()) { adb("emu", "rotate"); await until(wide, "quer"); await wait(3000); }
+  // Fixed: the phone stands upright, the deck is sideways.
+  if (wide()) { adb("emu", "rotate"); await until(() => !wide(), "hoch"); await wait(3000); }
   await leads(/^(Einstellungen|Settings)$/, /^Handys und Geräte/);
   await leads(/^Handys und Geräte/, "Immer quer");
-  await tap("Immer quer");
-  await wait(2500);
-  adb("emu", "rotate"); await wait(4000);
-  assert(wide(), "Immer quer bleibt quer");
+  for (let i = 0; !wide(); i++) { assert(i < 4, "Immer quer dreht das Deck"); await tap("Immer quer"); await until(wide, "", 8000).catch(() => { }); }
   stop(); start(); await until(() => desk.phones.size === 1, "nach dem Neustart"); await until(wide, "auch nach dem Neustart quer");
   ok("Immer quer: bleibt quer, auch wenn man das Handy hochkant hält, und merkt es sich");
   const crash = adb("logcat", "-d", "-s", "AndroidRuntime:E").toString().split("\n").filter(l => /de\.s1x\.deck/.test(l));

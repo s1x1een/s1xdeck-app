@@ -319,7 +319,7 @@ const served = [], pages = {
       const seen = () => p.evaluate(() => { const c = new OffscreenCanvas(9, 9).getContext("2d"); c.drawImage(video, 0, 0, 9, 9); const [r, g, b] = c.getImageData(4, 4, 1, 1).data; return r > 180 && b < 90 ? "rot" : b > 180 && r < 90 ? "blau" : [r, g, b].join(); });
       const shows = async (color, what) => { let last; await until(async () => (last = await seen()) === color, what, 15000).catch(e => { throw new Error(`${e.message}: ${last}`); }); };
       await shows("rot", "erste Kamera kommt an");
-      me.toasts = []; pick("dcamdev", "next"); const start = Date.now(); await shows("blau", "Taste gedrückt, andere Kamera"); console.log(`Gewechselt nach ${Date.now() - start} ms`);
+      await wait(1000); me.toasts = []; pick("dcamdev", "next"); const start = Date.now(); await shows("blau", "Taste gedrückt, andere Kamera"); console.log(`Gewechselt nach ${Date.now() - start} ms`); assert.deepEqual(me.toasts, [], "nur beim ersten Mal eingerichtet");
       pick("dcamdev", "next"); await shows("rot", "und zurück");
       // The stream is something else: full screen there, and Discord keeps its picture.
       const { currentProgramSceneName: scene } = await obs("GetSceneList"), corner = async () => { const { imageData } = await obs("GetSourceScreenshot", { sourceName: scene, imageFormat: "png", imageWidth: 64, imageHeight: 36 }); return p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = new OffscreenCanvas(64, 36).getContext("2d"); c.drawImage(i, 0, 0); const at = (x, y) => { const [r, , b, a] = c.getImageData(x, y, 1, 1).data; return !a || r + b < 60 ? "-" : r > b ? "rot" : "blau"; }; return [at(2, 18), at(60, 30)]; }, imageData); };

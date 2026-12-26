@@ -10,7 +10,10 @@ module.exports = (cameras, port = 4455) => {
   const input = name => me.inputs.find(i => i.name === name), all = d => me.scenes[d.sceneName], item = d => all(d)?.find(i => i.id === d.sceneItemId), off = { outputActive: false, outputDuration: 0 };
   const add = (scene, source, on) => { const i = { id: ++id, source, on, transform: { positionX: 0, positionY: 0, rotation: 0, scaleX: 1, scaleY: 1, alignment: 5, boundsType: "OBS_BOUNDS_NONE", boundsAlignment: 0, boundsWidth: 0, boundsHeight: 0, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } }; me.scenes[scene].push(i); return i; };
   const size = i => { const c = input(i.source), seen = c.kind !== "dshow_input" || c.settings.video_device_id && !me.held.has(c.settings.video_device_id); return seen ? [1280, 720] : [0, 0]; };
-  const load = name => { me.collection = name; if (!me.collections.includes(name)) { me.collections.push(name); save(name); } me.shows = (v => v?.type2 === 1 ? v.scene : "")(JSON.parse(fs.readFileSync(file(name)))["virtual-camera"]); return {}; };
+  // The real one writes its file anew after every change, and for a moment there is none.
+  let gone, back = () => { clearTimeout(gone); if (gone) fs.renameSync(file(me.collection) + ".bak", file(me.collection)); gone = null; };
+  const write = () => { if (gone) return; fs.renameSync(file(me.collection), file(me.collection) + ".bak"); gone = setTimeout(back, 250); };
+  const load = name => { back(); me.collection = name; if (!me.collections.includes(name)) { me.collections.push(name); save(name); } me.shows = (v => v?.type2 === 1 ? v.scene : "")(JSON.parse(fs.readFileSync(file(name)))["virtual-camera"]); return {}; };
   const answers = {
     GetSceneList: () => ({ currentProgramSceneName: me.onAir, scenes: Object.keys(me.scenes).map(sceneName => ({ sceneName })) }),
     SetCurrentProgramScene: d => { me.onAir = d.sceneName; return {}; },
@@ -44,13 +47,14 @@ module.exports = (cameras, port = 4455) => {
       if (op === 1) return say(2, { negotiatedRpcVersion: 1 });
       if (op !== 6) return;
       me.asked.push(d.requestType);
+      if (/^(Create|Remove|Set)(?!.*Collection)/.test(d.requestType)) write();
       const answer = answers[d.requestType]?.(d.requestData ?? {});
       say(7, { requestType: d.requestType, requestId: d.requestId, requestStatus: { result: !!answer, code: answer ? 100 : 600, comment: answer ? undefined : "gibt es nicht" }, responseData: answer });
       if (/^(Create|Remove|Set|Start)/.test(d.requestType)) say(5, { eventType: "SceneItemEnableStateChanged", eventIntent: 128, eventData: {} });
     });
   });
   const seen = scene => (me.scenes[scene] ?? []).filter(i => i.on).map(i => i.source);
-  return Object.assign(me, { device, seen, item: (scene, source) => me.scenes[scene]?.find(i => i.source === source), file: () => JSON.parse(fs.readFileSync(file(collection))), event: () => { for (const c of me.clients) c.send(JSON.stringify({ op: 5, d: { eventType: "x", eventData: {} } })); },
+  return Object.assign(me, { device, seen, item: (scene, source) => me.scenes[scene]?.find(i => i.source === source), file: () => back() || JSON.parse(fs.readFileSync(file(collection))), event: () => { for (const c of me.clients) c.send(JSON.stringify({ op: 5, d: { eventType: "x", eventData: {} } })); },
     add: (scene, name, kind, settings, transform) => { me.inputs.push({ name, kind, settings, filters: [] }); Object.assign(add(scene, name, true).transform, transform); },
-    close: () => new Promise(r => { for (const f of fs.readdirSync(dir).filter(f => /^s1xdeck_(Test|_kurz_)/.test(f))) fs.unlinkSync(path.join(dir, f)); for (const c of me.clients) c.terminate(); server.close(r); }) });
+    close: () => new Promise(r => { clearTimeout(gone); for (const f of fs.readdirSync(dir).filter(f => /^s1xdeck_(Test|_kurz_)/.test(f))) fs.unlinkSync(path.join(dir, f)); for (const c of me.clients) c.terminate(); server.close(r); }) });
 };

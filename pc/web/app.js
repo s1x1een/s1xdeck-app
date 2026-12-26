@@ -20,7 +20,7 @@ const ACTIONS = {
   dleave: { name: "In Discord auflegen", icon: "i:phone-off", label: "Auflegen", make: {} },
   cam: { name: "Kamera im Stream wechseln (OBS)", icon: "i:switch-camera", label: "Kamera wechseln", make: { name: "" } },
   view: { name: "Fullcam oder Reaction: Kamera groß und zurück (OBS)", icon: "i:maximize", label: "Fullcam", make: { name: "now", mode: "full" } },
-  dcamdev: { name: "Kamera in Discord wechseln", icon: "i:switch-camera", label: "Discord: Kamera wechseln", make: { name: "next" } },
+  dcamdev: { name: "Kamera in Discord wechseln", icon: "i:switch-camera", label: "Discord-Cam wechseln", make: { name: "next" } },
   micdev: { name: "Mikro wechseln", icon: "i:arrow-left-right", label: "Mikro wechseln", make: { name: "" } },
   outdev: { name: "Ton-Ausgabe wechseln (Kopfhörer, Boxen)", icon: "i:headphones", label: "Ton-Ausgabe", make: { name: "" } },
   dsound: { name: "Discord-Sound abspielen", icon: "i:megaphone", label: "Discord-Sound", make: { name: "" } },
@@ -49,7 +49,7 @@ const vol = (name, mode) => [{ type: "volume", name, mode }], hotkey = keys => [
 const READY = {
   "Live und OBS": [["Live gehen (mit Aufnahme)", "i:radio", [{ type: "stream", mode: "on" }, { type: "record", mode: "on" }, { type: "stopsounds" }], true],
     ["Live beenden", "i:square", [{ type: "stream", mode: "off" }, { type: "record", mode: "off" }], true], "record", "scene", "cam", ["Fullcam (noch einmal: zurück)", "i:maximize", [{ type: "view", name: "now", mode: "full" }]], ["Reaction (Kamera groß neben dem Bild)", "i:panel-right", [{ type: "view", name: "now", mode: "reaction" }]], "source", "mute", "replay", "vcam"],
-  "Discord": [["Discord: Kamera wechseln (hin und her)", "i:switch-camera", [{ type: "dcamdev", name: "next" }]], "dmute", "ddeaf", "dcam", "dshare", "dleave", "dsound"],
+  "Discord": [["Discord-Cam wechseln (hin und her)", "i:switch-camera", [{ type: "dcamdev", name: "next" }]], "dmute", "ddeaf", "dcam", "dshare", "dleave", "dsound"],
   "Ton und Mikro": ["mic", "micdev", "outdev", ["PC-Ton komplett aus/an", "i:volume-2", vol("master", "toggle")], ["Lauter", "i:volume-2", vol("master", "up")], ["Leiser", "i:volume-1", vol("master", "down")], "volume", "sound", "stopsounds"],
   "Musik": [["Play / Pause", "i:play", hotkey("MediaPlayPause")], ["Musik pausieren", "i:pause", [{ type: "music", mode: "pause" }]], ["Musik weiterspielen", "i:play", [{ type: "music", mode: "play" }]], ["Weiter", "i:skip-forward", hotkey("MediaNextTrack")], ["Zurück", "i:skip-back", hotkey("MediaPreviousTrack")],
     ["Spotify lauter", "i:volume-2", vol("app:Spotify", "up")], ["Spotify leiser", "i:volume-1", vol("app:Spotify", "down")], ["Spotify-Ton aus/an", "i:volume-2", vol("app:Spotify", "toggle")], "lyrics", "overlay"],
@@ -649,7 +649,7 @@ function drawTile(t) {
   });
   // The same by holding it down, or by two quick taps. A camera is the other way round: a tap shows all of them, holding switches it on or off.
   if (!editing && !t.hold && !many && !t.fader) {
-    let timer, long = false, last = 0;
+    let timer, long = false, last = -1e3; // long ago, or the first tap after loading is the second
     b.addEventListener("pointerdown", e => { long = false; if (!e.button) timer = setTimeout(() => { long = true; navigator.vibrate?.(15); if (isCamera(t)) send({ t: "press", id: t.id, pick: "toggle" }); else quick(t, e); }, isCamera(t) ? 400 : 500); });
     for (const n of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(n, () => clearTimeout(timer));
     b.addEventListener("click", e => {
@@ -658,7 +658,7 @@ function drawTile(t) {
       if (!quickType(t)) return;
       const twice = performance.now() - last < 320;
       last = performance.now();
-      if (twice) { last = 0; quick(t, e); }
+      if (twice) { last = -1e3; quick(t, e); }
     }, true);
   }
   return b;
