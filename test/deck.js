@@ -144,20 +144,21 @@ run(async me => {
       await phone.evaluate(() => { page().tiles[0].h = 4; draw(); });
       ok("Mischpult: PC und OBS getrennt, Stumm-Knopf und Regler wirken in OBS");
 
-      // Which camera: held down or tapped twice. Made up, there is no camera here.
+      // Which camera: a tap shows them all, holding switches it on or off. Made up, there is no camera here.
       await phone.evaluate(() => { page().tiles.push({ ...newTile({ label: "Cam", actions: [{ type: "source", name: "Webcam", mode: "toggle" }] }), id: "camera", y: 4 }); window.said = []; const real = ws.send.bind(ws); ws.send = m => { const p = JSON.parse(m); if (["press", "pick"].includes(p.t)) said.push(p); else real(m); };
-        const u = update; update = () => { state.obs.cams = [{ id: "a", name: "Logitech" }, { id: "b", name: "Elgato" }]; state.obs.cam = "a"; u(); }; draw(); });
+        const u = update; update = () => { state.obs.cams = [{ id: "a", name: "Logitech" }, { id: "b", name: "Elgato" }]; state.obs.cam = "a"; state.obs.camSources = ["Webcam"]; state.cams = [{ id: "w", name: "Logitech" }, { id: "x", name: "Handy-Cam" }]; u(); }; draw(); });
       const said = () => phone.evaluate(() => said.splice(0).map(m => [m.t, m.name ?? m.id, m.on ?? ""].join(" ")));
-      await phone.tap('.tile >> text="Cam"'); await wait(450);
-      assert.deepEqual(await said(), ["press camera "], "einmal tippen schaltet um");
-      await phone.locator('.tile >> text="Cam"').dblclick({ delay: 10 }); await phone.waitForSelector("#menu[open] >> text=Welche Kamera soll an sein?");
+      await phone.tap('.tile >> text="Cam"'); await phone.waitForSelector("#menu[open] >> text=Welche Kamera?");
+      assert.deepEqual((await phone.locator("#menu button").allInnerTexts()).slice(1, 4), ["Logitech", "Elgato", "Handy-Cam"], "die von OBS und die vom PC, keine doppelt");
+      assert.deepEqual(await said(), [], "tippen schaltet nichts");
       await phone.tap('#menu >> text="Elgato"'); await wait(400);
-      assert.deepEqual(await said(), ["pick b camera"], "doppelt: nur die gewählte geht an");
+      assert.deepEqual(await said(), ["pick b camera"], "gewählt");
       await touch(await middle(phone, '.tile >> text="Cam"'), await middle(phone, '.tile >> text="Cam"'), 700);
-      await phone.tap('#menu >> text="Logitech"'); await wait(400);
-      assert.deepEqual(await said(), ["pick a camera"], "lange gedrückt");
+      await wait(300);
+      assert.deepEqual(await said(), ["press camera "], "halten schaltet an oder aus");
+      assert.equal(await phone.locator("#menu[open]").count(), 0);
       await phone.reload(); await phone.waitForFunction(() => state && pages.length);
-      ok("Kamera: einmal tippen schaltet um, doppelt oder lange drücken fragt, welche an sein soll");
+      ok("Kamera: tippen zeigt alle Kameras, halten schaltet an und aus");
     },
 
     async lead() {

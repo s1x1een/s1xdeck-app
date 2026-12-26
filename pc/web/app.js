@@ -54,7 +54,7 @@ const READY = {
   "Clips": [["Medal-Clip (F8)", "i:scissors", [{ type: "medal", keys: "F8" }]], ["Medal-Aufnahme (Alt+F7)", "i:film", [{ type: "medal", keys: "Alt+F7" }]], ["Bildschirmfoto", "i:camera", hotkey("Win+PrintScreen")], ["Ausschnitt kopieren", "i:image", hotkey("Win+Shift+S")]],
   "PC und Programme": ["open", "text", "key", ["Desktop zeigen", "i:app-window", hotkey("Win+D")], ["Task-Manager", "i:cpu", hotkey("Ctrl+Shift+Escape")], ["Vollbild (F11)", "i:monitor", hotkey("F11")], ["Fenster schließen", "i:x", hotkey("Alt+F4"), true],
     ["Kopieren", "i:layers", hotkey("Ctrl+C")], ["Einfügen", "i:layers", hotkey("Ctrl+V")], ["Rückgängig", "i:skip-back", hotkey("Ctrl+Z")],
-    ["PC sperren", "i:lock", power("lock")], ["Standby", "i:moon", power("sleep"), true], ["Neu starten", "i:rotate-cw", power("restart"), true], ["Herunterfahren", "i:power", power("shutdown"), true], "page", "claude"],
+    ["PC sperren", "i:lock", power("lock")], ["Bildschirm aus, PC läuft weiter", "i:monitor", power("dark")], ["Standby", "i:moon", power("sleep"), true], ["Neu starten", "i:rotate-cw", power("restart"), true], ["Herunterfahren", "i:power", power("shutdown"), true], "page", "claude"],
 };
 const WIDGETS = {
   cpu: ["CPU", "%"], cpuTemp: ["CPU", "°C"], gpu: ["GPU", "%"], gpuTemp: ["GPU", "°C"], ram: ["RAM", "%"],
@@ -64,9 +64,11 @@ const WIDGETS = {
 const BOXES = { chat: 4, mixer: 3, scenes: 2 }; // these hold more than one thing to tap, and need so many rows
 // Actions with a state, and what it is called: [on, off].
 const LAMPS = { source: ["An", "Aus"], scene: ["Aktiv", ""], stream: ["Live", "Offline"], record: ["Läuft", "Aus"], vcam: ["An", "Aus"], dcam: ["An", "Aus"], dshare: ["An", "Aus"],
-  mute: ["An", "Stumm"], dmute: ["An", "Stumm"], ddeaf: ["An", "Stumm"], mic: ["An", "Stumm"], volume: ["An", "Stumm"], cam: ["Aktiv", ""], micdev: ["Aktiv", ""], outdev: ["Aktiv", ""], overlay: ["Aktiv", ""], lyrics: ["An", "Aus"] };
+  mute: ["An", "Stumm"], dmute: ["An", "Stumm"], ddeaf: ["An", "Stumm"], mic: ["An", "Stumm"], volume: ["An", "Stumm"], cam: ["Aktiv", ""], micdev: ["Aktiv", ""], outdev: ["Aktiv", ""], overlay: ["Aktiv", ""], lyrics: ["An", "Aus"], pc: ["An", ""] };
 // A button without a name for these asks when it is pressed.
-const CHOICES = { overlay: s => [s.overlays.list.map(name => ({ id: name, name })), s.overlays.now], scene: s => [s.obs.scenes?.map(name => ({ id: name, name })), s.obs.scene], dsound: s => [s.discord.sounds], cam: s => [s.obs.cams, s.obs.cam], micdev: s => [s.mics, s.mics.find(d => d.main)?.id], outdev: s => [s.outputs, s.outputs.find(d => d.main)?.id] }; // [all, the one in use]
+/** The cameras of OBS and those Windows knows besides. */
+const cameras = s => { const inObs = s.obs.cams ?? []; return [...inObs, ...(s.cams ?? []).filter(c => !inObs.some(o => o.name === c.name))]; };
+const CHOICES = { overlay: s => [s.overlays.list.map(name => ({ id: name, name })), s.overlays.now], scene: s => [s.obs.scenes?.map(name => ({ id: name, name })), s.obs.scene], dsound: s => [s.discord.sounds], cam: s => [cameras(s), s.obs.cam], micdev: s => [s.mics, s.mics.find(d => d.main)?.id], outdev: s => [s.outputs, s.outputs.find(d => d.main)?.id] }; // [all, the one in use]
 const CROSSED = { "i:mic": "i:mic-off", "i:video": "i:video-off", "i:volume-2": "i:volume-x", "i:headphones": "i:headphone-off" };
 
 let ws, via = "wlan", heard = 0, local = false, pages = [], current = 0, state = null, editing = false, selected = null, panel = "", code = "";
@@ -582,23 +584,17 @@ function drawTile(t) {
     if (again) { clearTimeout(again); again = 0; editing = true; return select(t); }
     again = setTimeout(() => { again = 0; quick(t, e); }, 280);
   });
-  // The same by holding it down, or by two quick taps.
+  // The same by holding it down, or by two quick taps. A camera is the other way round: a tap shows all of them, holding switches it on or off.
   if (!editing && !t.hold && !many && !t.fader) {
-    // Two taps switch something on and off again, which nobody notices. Not a camera, so its first tap waits for a second one.
-    const camera = quickType(t) === "cam" && !t.actions.some(a => a.type === "cam" && !a.name);
-    let timer, long = false, last = 0, later;
-    b.addEventListener("pointerdown", e => { long = false; if (!e.button) timer = setTimeout(() => { long = true; navigator.vibrate?.(15); quick(t, e); }, 500); });
+    let timer, long = false, last = 0;
+    b.addEventListener("pointerdown", e => { long = false; if (!e.button) timer = setTimeout(() => { long = true; navigator.vibrate?.(15); if (isCamera(t)) send({ t: "press", id: t.id, pick: "toggle" }); else quick(t, e); }, isCamera(t) ? 400 : 500); });
     for (const n of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(n, () => clearTimeout(timer));
     b.addEventListener("click", e => {
       if (long) { long = false; return e.stopImmediatePropagation(); }
+      if (isCamera(t)) { e.stopImmediatePropagation(); return quick(t, e); }
       if (!quickType(t)) return;
       const twice = performance.now() - last < 320;
       last = performance.now();
-      if (camera) {
-        e.stopImmediatePropagation();
-        clearTimeout(later);
-        if (!twice) later = setTimeout(() => fire(t, e), 260);
-      }
       if (twice) { last = 0; quick(t, e); }
     }, true);
   }
@@ -608,12 +604,19 @@ function drawTile(t) {
 // What one can choose for a button that does this. Discord has no choice of its own, but follows the microphone and output of Windows and shows the camera of OBS.
 const QUICK = { scene: "scene", cam: "cam", source: "cam", vcam: "cam", dcam: "cam", micdev: "micdev", mic: "micdev", mute: "micdev", dmute: "micdev", outdev: "outdev", volume: "outdev", ddeaf: "outdev", dsound: "dsound", overlay: "overlay" };
 const quickType = t => t.actions.map(a => QUICK[a.type]).find(Boolean) ?? (t.fader === "mic" ? "micdev" : t.fader ? "outdev" : "");
+/** A button for the camera, but not one for a certain camera. */
+const isCamera = t => t.actions.some(a => a.type === "dcam" || a.type === "cam" && !a.name || a.type === "source" && state?.obs.camSources?.includes(a.name));
 function quick(t, e) {
   const items = [], type = quickType(t), [all, now] = CHOICES[type]?.(state) ?? [];
+  if (isCamera(t)) {
+    const a = t.actions.find(a => ["dcam", "source"].includes(a.type)), on = a ? look(a)[1] : state.obs.source?.[state.obs.camSources?.[0]];
+    items.push([on ? "Kamera ausschalten" : "Kamera einschalten", () => send({ t: "press", id: t.id, pick: "toggle" })]);
+  }
   // on: a camera one picks here is also switched on, in Discord too if the button is for that
   for (const d of all ?? []) items.push([document.createTextNode(d.name), () => send({ t: "pick", type, name: d.id, on: t.id }), d.id === now]);
   if (!only) items.push(["Knopf bearbeiten (2× Rechtsklick)", () => { editing = true; select(t); }]);
-  if (items.length) menu(e, all?.length ? { scene: "Szene wechseln", cam: t.actions.some(a => a.type === "dcam") ? "Welche Kamera? In Discord muss einmal „OBS Virtual Camera“ gewählt sein, dann wechselt sie dort mit." : "Welche Kamera soll an sein?", micdev: "Mikro wechseln", outdev: "Ton-Ausgabe wechseln", dsound: "Discord-Sound abspielen", overlay: "Overlay laden" }[type] : type === "cam" ? state.obs.connected ? "In OBS ist noch keine Kamera. Füge dort eine „Videoaufnahmegerät“-Quelle hinzu." : "Die Kameras kommen aus OBS. Starte OBS, dann stehen sie hier." : own(t.label) || "Knopf", ...items);
+  const which = !all?.length ? "Windows findet gerade keine Kamera." : t.actions.some(a => a.type === "dcam") ? "Welche Kamera? Stell in Discord einmal „OBS Virtual Camera“ ein, dann wechselt sie hier mit. Gedrückt halten: an und aus." : "Welche Kamera? Gedrückt halten: an und aus.";
+  if (items.length) menu(e, { scene: "Szene wechseln", cam: which, micdev: "Mikro wechseln", outdev: "Ton-Ausgabe wechseln", dsound: "Discord-Sound abspielen", overlay: "Overlay laden" }[all?.length || type === "cam" ? type : ""] ?? (own(t.label) || "Knopf"), ...items);
 }
 
 function fire(t, e) {
@@ -641,7 +644,7 @@ const NO_OVERLAY = "Noch kein Overlay gespeichert. Das geht unter Einstellungen 
 /** This button changes a scene, a microphone and so on, without saying to which: show them all. */
 function choose1(t, a, e) {
   const [all, now] = CHOICES[a.type](state);
-  if (!all?.length) return toast(a.type === "overlay" ? NO_OVERLAY : a.type === "dsound" ? state.discord.hint || "Discord ist nicht verbunden (siehe Einstellungen)." : ["scene", "cam"].includes(a.type) ? state.obs.hint || "In OBS ist noch keine Kamera. Füge dort eine „Videoaufnahmegerät“-Quelle hinzu." : "Windows findet gerade kein Gerät.");
+  if (!all?.length) return toast(a.type === "overlay" ? NO_OVERLAY : a.type === "dsound" ? state.discord.hint || "Discord ist nicht verbunden (siehe Einstellungen)." : a.type === "scene" ? state.obs.hint || "OBS ist nicht verbunden." : "Windows findet gerade kein Gerät.");
   menu(e, own(t.label) || ACTIONS[a.type].name, ...all.map(d => [document.createTextNode(d.name), () => send({ t: "press", id: t.id, pick: d.id }), d.id === now]));
 }
 
@@ -684,6 +687,7 @@ function showLevel(b, value) {
 /** What an action switches: [can it work right now, is it on (undefined = unknown)]. */
 function look(a) {
   if (a.type === "lyrics") return [true, state.lyrics.on];
+  if (a.type === "pc") return [true, a.name === "dark" && state.app.dark ? true : undefined];
   if (a.type === "mic") { const one = a.name && state.mics.find(d => d.id === a.name); return a.name ? [!!one, one?.on] : [state.mic != null, state.mic]; }
   if (CHOICES[a.type]) { const [all, now] = CHOICES[a.type](state); return [all?.length > 0 && (!a.name || all.some(d => d.id === a.name)), a.name ? now === a.name : undefined]; }
   if (a.type === "volume") return [a.name in state.levels, ["up", "down"].includes(a.mode) ? undefined : state.levels[a.name] > 0];
@@ -1056,7 +1060,7 @@ function actionFields(a, t, change, again) {
     case "dmute": case "ddeaf": case "dcam": case "dshare": case "dleave": return [a.type === "dleave" ? "" : a.type === "dcam" || a.type === "dshare" ? [a.type === "dshare" && field("Was wird geteilt", choose(a.name ?? "", [["", "Beim Drücken auswählen"], ["screen", "Ganzer Bildschirm"], ...open().map(w => [w.id, document.createTextNode(w.name)])], change(v => a.name = v))), mode("Immer an", "Immer aus")] : mode("Ton an", "Stumm"),
       a.type === "dcam" && note("Schaltet die Kamera im Anruf. Eine andere Kamera wählen lässt Discord nicht zu. Der Umweg: in Discord „OBS Virtual Camera“ als Kamera nehmen, dann wechseln deine OBS-Szenen das Bild."), !d.connected && note(d.hint || "Discord ist nicht verbunden (siehe Einstellungen).")];
     case "mic": return [device("Welches Mikro", state?.mics, "Alle Mikros"), mode("Immer an", "Immer stumm"), note("Schaltet das Mikro in Windows stumm. Dann hört dich kein Programm: Discord, OBS, Spiele.")];
-    case "cam": return [device("Kamera", o.cams, "Beim Drücken auswählen"), note(!o.connected ? o.hint || "OBS ist nicht verbunden." : !o.hasCam ? "In OBS ist noch keine Kamera. Füge dort eine „Videoaufnahmegerät“-Quelle hinzu." : "Wechselt die Kamera in OBS. Damit auch Discord sie zeigt, wähle dort „OBS Virtual Camera“.")];
+    case "cam": return [device("Kamera", state ? cameras(state) : [], "Beim Drücken auswählen"), note(!o.connected ? o.hint || "OBS ist nicht verbunden." : "Tippen zeigt alle Kameras vom PC, halten schaltet an und aus. Hat OBS noch keine, legt s1xdeck sie dort an. Damit auch Discord sie zeigt, wähle dort „OBS Virtual Camera“.")];
     case "micdev": return [device("Mikro", state?.mics, "Beim Drücken auswählen"), note("Stellt das Standard-Mikro von Windows um. Discord zieht mit, andere Programme, wenn dort „Standard“ gewählt ist.")];
     case "outdev": return [device("Ausgabe", state?.outputs, "Beim Drücken auswählen"), note("Stellt die Standard-Ausgabe von Windows um, z. B. von Kopfhörer auf Boxen.")];
     case "volume": {
@@ -1065,7 +1069,7 @@ function actionFields(a, t, change, again) {
         field("Was passiert", choose(a.mode, [["up", "Lauter"], ["down", "Leiser"], ["toggle", "Ganz aus / wieder an"], ["off", "Ganz aus"], ["on", "Wieder an"]], change(v => a.mode = v))),
         a.name.startsWith("app:") && note("Regelt das Programm im Windows-Mixer. Der Regler im Programm selbst bewegt sich nicht mit, leiser wird es trotzdem.")];
     }
-    case "pc": return field("Was", choose(a.name, [["lock", "Sperren"], ["sleep", "Standby"], ["restart", "Neu starten"], ["shutdown", "Herunterfahren"]], change(v => { a.name = v; t.hold = v !== "lock"; })));
+    case "pc": return [field("Was", choose(a.name, [["lock", "Sperren"], ["dark", "Bildschirm aus, PC läuft weiter"], ["sleep", "Standby"], ["restart", "Neu starten"], ["shutdown", "Herunterfahren"]], again(v => { a.name = v; t.hold = !["lock", "dark"].includes(v); }))), a.name === "dark" && note("Macht die Bildschirme aus, pausiert die Musik und schaltet den Ton stumm. Der PC arbeitet weiter und schläft nicht ein. Eine Taste, die Maus oder noch einmal dieser Knopf macht alles wieder an.")];
     case "dsound": return [
       field("Discord-Sound", choose(a.name, [["", "Beim Drücken auswählen"], ...(d.sounds ?? []).map(s => [s.id, s.name])], again(v => {
         const s = d.sounds.find(s => s.id === v);

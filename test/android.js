@@ -76,9 +76,9 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   await tap("Collapse");
   await shows("92°");
   await wait(600);
-  const row = screen().filter(n => ["92°", "48°", "57 %", "62"].includes(n[0]));
+  const row = screen().filter(n => ["92°", "48°", "57 %"].includes(n[0]));
   shot("app-benachrichtigung");
-  assert(row.length === 4 && new Set(row.map(n => Math.round(n[2] / 8))).size === 1, "vier Zahlen in einer Reihe: " + JSON.stringify(row));
+  assert(row.length === 3 && new Set(row.map(n => Math.round(n[2] / 8))).size === 1, "die Zahlen in einer Reihe: " + JSON.stringify(row));
   sh("cmd statusbar collapse");
   await until(() => at("Medal-Clip"), "wieder das Deck");
   ok("Benachrichtigung: Symbole mit Zahl in einer Reihe, aufgeklappt eine Liste mit Balken");

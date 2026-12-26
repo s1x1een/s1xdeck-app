@@ -93,6 +93,7 @@
   {"id":"n65","x":0,"y":3,"w":1,"h":1,"label":"Sperren","icon":"i:lock","color":"","widget":"","actions":[{"type":"pc","name":"lock"}]},
   {"id":"n66","x":1,"y":3,"w":1,"h":1,"label":"Standby","icon":"i:moon","color":"","widget":"","hold":true,"actions":[{"type":"pc","name":"sleep"}]},
   {"id":"n67","x":2,"y":3,"w":1,"h":1,"label":"Neustart","icon":"i:rotate-cw","color":"","widget":"","hold":true,"actions":[{"type":"pc","name":"restart"}]},
-  {"id":"n68","x":3,"y":3,"w":1,"h":1,"label":"Aus","icon":"i:power","color":"","widget":"","hold":true,"actions":[{"type":"pc","name":"shutdown"}]}
+  {"id":"n68","x":3,"y":3,"w":1,"h":1,"label":"Aus","icon":"i:power","color":"","widget":"","hold":true,"actions":[{"type":"pc","name":"shutdown"}]},
+  {"id":"bildschirm","x":0,"y":4,"w":4,"h":1,"label":"Bildschirm aus, PC läuft weiter","icon":"i:monitor","color":"","widget":"","actions":[{"type":"pc","name":"dark"}]}
  ]}
 ]

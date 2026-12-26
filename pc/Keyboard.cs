@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace S1xDeck;
 
@@ -45,8 +46,51 @@ static class Keyboard
     public static async Task Type(string text)
     {
         await busy.WaitAsync();
-        try { Send(Letters(text)); } finally { busy.Release(); }
+        try { if (Joined().IsMatch(text)) await Paste(text); else Send(Letters(text)); } finally { busy.Release(); }
         Check();
+    }
+
+    /// Emojis made of several signs, such as ❤️, families, flags and skin colors. Typed one after the other, WhatsApp takes the first for the emoji and shows the rest as a gap.
+    static Regex Joined() => new(@"[\uFE0F\u200D\u20E3]|\uD83C[\uDDE6-\uDDFF\uDFFB-\uDFFF]");
+
+    /// All at once with Ctrl+V. What was copied before is there again afterwards.
+    static async Task Paste(string text)
+    {
+        var ready = new TaskCompletionSource();
+        var pasted = new TaskCompletionSource();
+        var hand = new Thread(() => // Windows gives its clipboard only to such a thread
+        {
+            try
+            {
+                var before = new DataObject();
+                try
+                {
+                    var now = Clipboard.GetDataObject();
+                    foreach (var f in new[] { DataFormats.UnicodeText, DataFormats.Rtf, DataFormats.Html, DataFormats.FileDrop, DataFormats.Bitmap }) if (now?.GetDataPresent(f) == true && now.GetData(f) is { } d) before.SetData(f, d);
+                }
+                catch (Exception e) { Store.Log("Zwischenablage: " + e.Message); }
+                var ours = new DataObject();
+                ours.SetText(text);
+                foreach (var f in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" }) ours.SetData(f, new MemoryStream(new byte[4])); // not for Win+V
+                Clipboard.SetDataObject(ours, true, 10, 30);
+                ready.SetResult();
+                pasted.Task.Wait();
+                if (before.GetFormats().Length > 0) Clipboard.SetDataObject(before, true, 10, 30); else Clipboard.Clear();
+            }
+            catch (Exception e) { ready.TrySetException(e); Store.Log("Zwischenablage: " + e.Message); }
+        }) { IsBackground = true };
+        hand.SetApartmentState(ApartmentState.STA);
+        hand.Start();
+        try
+        {
+            await ready.Task;
+            Send([KeyInput((ushort)Keys.ControlKey, 0), KeyInput((ushort)Keys.V, 0)]);
+            await Task.Delay(30);
+            Send([KeyInput((ushort)Keys.V, Up), KeyInput((ushort)Keys.ControlKey, Up)]);
+            await Task.Delay(220); // so long a program may take to fetch it
+        }
+        finally { pasted.SetResult(); }
+        await Task.Run(() => hand.Join(1000));
     }
 
     /// Windows swallows keys for a program with more rights, without telling. Then nobody hears them, not even Medal.

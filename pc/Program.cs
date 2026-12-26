@@ -190,23 +190,27 @@ static class Program
 static class Actions
 {
     /// pick: what was chosen on the phone, for a button that asks (which scene, which microphone).
-    public static async Task Press(string? id, string pick = "")
+    public static Task Press(string? id, string pick = "") => All(Tile(id)?["actions"]?.AsArray().Select(a => a!) ?? [], pick);
+
+    static async Task All(IEnumerable<JsonNode> actions, string pick)
     {
-        var tile = Tile(id);
         var errors = new List<string>();
         // One dead target (OBS closed) must not stop the others (Discord).
-        foreach (var a in tile?["actions"]?.AsArray() ?? [])
-            try { await Run(a!, pick); }
+        foreach (var a in actions.ToList())
+            try { await Run(a, pick); }
             catch (Exception e) { Store.Log(e.ToString()); errors.Add(e.Message); }
         if (errors.Count > 0) throw new Exception(string.Join(" · ", errors.Distinct()));
     }
 
-    /// Someone chose a camera for this button: then it should be on in Discord too, or as the virtual camera, if that is what the button does.
-    public static async Task Camera(string id)
+    /// Someone chose a camera with this button. It is on in OBS now. The rest of the button follows: on in Discord, music paused and so on.
+    public static Task Camera(string id) => All((Tile(id)?["actions"]?.AsArray() ?? []).SelectMany(a => (string?)a!["type"] switch
     {
-        foreach (var a in Tile(id)?["actions"]?.AsArray().Where(a => (string?)a!["type"] is "dcam" or "vcam") ?? [])
-            await Run(new JsonObject { ["type"] = (string?)a!["type"], ["mode"] = "on" }, "");
-    }
+        "cam" or "source" => [],
+        "vcam" => [On("vcam")],
+        "dcam" => new[] { On("vcam"), On("dcam") }, // Discord gets the picture through the virtual camera of OBS
+        _ => [a],
+    }), "");
+    static JsonNode On(string type) => new JsonObject { ["type"] = type, ["mode"] = "on" };
 
     static JsonNode? Tile(string? id) => Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).FirstOrDefault(t => (string?)t!["id"] == id);
 
@@ -233,6 +237,7 @@ static class Actions
             case "mic": Mixer.SetMic(Text("mode"), Text("name")); break;
             case "micdev": Mixer.Switch(DataFlow.Capture, Text("name")); await Discord.FollowWindows("input"); break;
             case "outdev": Mixer.Switch(DataFlow.Render, Text("name")); await Discord.FollowWindows("output"); break;
+            case "pc" when Text("name") == "dark": await Dark.Switch(); break;
             case "pc": Pc.Power(Text("name")); break;
             case "dsound" or "dmute" or "ddeaf" or "dcam" or "dshare" or "dleave": await Discord.Run(Text("type"), Text("name"), Text("mode")); break;
             case "open":

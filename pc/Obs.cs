@@ -23,6 +23,8 @@ static class Obs
     static volatile TaskCompletionSource<bool> started = new();
     static Dictionary<string, List<Item>> items = [];
     record Camera(string Source, string Kind, string Device);
+    /// Something worth telling, once.
+    public static string? News;
     static List<Camera> cameras = [];
     // The setting that holds the device: Windows, Linux.
     static readonly Dictionary<string, string> cameraKinds = new() { ["dshow_input"] = "video_device_id", ["v4l2_input"] = "device_id" };
@@ -171,9 +173,7 @@ static class Obs
         Levels = levels;
         cameras = cams;
         if (cams.Count == 0) plugged = null;
-        else plugged ??= (await Try("GetInputPropertiesListPropertyItems", new() { ["inputName"] = cams[0].Source, ["propertyName"] = cameraKinds[cams[0].Kind] }))?["propertyItems"]?.AsArray()
-            .Where(p => p!["itemValue"] is JsonValue v && v.TryGetValue<string>(out var id) && id != "" && !((string)p["itemName"]!).StartsWith("OBS Virtual"))
-            .DistinctBy(p => (string)p!["itemValue"]!).ToDictionary(p => (string)p!["itemValue"]!, p => (string)p!["itemName"]!);
+        else plugged ??= await Plugged(cams[0]);
         var stream = await Try("GetStreamStatus");
         liveSince = (bool?)stream?["outputActive"] == true ? DateTime.UtcNow - TimeSpan.FromMilliseconds((double)stream["outputDuration"]!) : null;
         items = found;
@@ -183,7 +183,7 @@ static class Obs
             scene = (string?)list["currentProgramSceneName"],
             scenes,
             source = found.ToDictionary(f => f.Key, f => f.Value.Any(i => i.On)),
-            cam = Showing()?.Device, cams = (plugged ?? []).Select(p => new { id = p.Key, name = p.Value }), hasCam = cams.Count > 0,
+            cam = Showing()?.Device, cams = (plugged ?? []).Select(p => new { id = p.Key, name = p.Value }), hasCam = cams.Count > 0, camSources = cams.Select(c => c.Source),
             mute = audio,
             stream = liveSince != null,
             record = await Active("GetRecordStatus"),
@@ -238,18 +238,35 @@ static class Obs
     static Camera? Showing() => cameras.Find(c => Visible(c.Source)) ?? cameras.FirstOrDefault();
     static bool Visible(string source) => items.TryGetValue(source, out var all) && all.Any(i => i.On);
 
-    /// device: that camera, or "" for the next one.
+    /// Asking OBS for this list makes Windows search all cameras.
+    static async Task<Dictionary<string, string>?> Plugged(Camera from) => (await Try("GetInputPropertiesListPropertyItems", new() { ["inputName"] = from.Source, ["propertyName"] = cameraKinds[from.Kind] }))?["propertyItems"]?.AsArray()
+        .Where(p => p!["itemValue"] is JsonValue v && v.TryGetValue<string>(out var id) && id != "" && !((string)p["itemName"]!).StartsWith("OBS Virtual"))
+        .DistinctBy(p => (string)p!["itemValue"]!).ToDictionary(p => (string)p!["itemValue"]!, p => (string)p!["itemName"]!);
+
+    /// device: that camera, as Windows or OBS calls it, "" for the next one, "toggle" to switch the one in use on or off.
     static async Task SwitchCamera(string device)
     {
-        if (ws == null) throw new Exception("OBS ist nicht verbunden.");
-        if (Showing() is not { } now) throw new Exception("In OBS gibt es noch keine Kamera. Füge eine hinzu: Quellen → + → Videoaufnahmegerät.");
-        var all = (plugged ?? []).Keys.ToList();
-        if (device == "")
+        if (ws == null) throw new Exception("Die Kamera wechselt über OBS, und OBS läuft gerade nicht. Starte OBS und wähl sie noch einmal.");
+        var now = Showing();
+        if (device == "toggle") { await Run("source", (now ?? throw new Exception("In OBS ist noch keine Kamera. Tippe kurz auf den Knopf und wähl eine aus.")).Source, "toggle"); return; }
+        var added = now == null;
+        if (now == null)
         {
-            if (all.Count < 2) throw new Exception("OBS findet nur eine Kamera.");
-            device = all[(all.IndexOf(now.Device) + 1) % all.Count];
+            if (device == "") throw new Exception("In OBS ist noch keine Kamera. Tippe kurz auf den Knopf und wähl eine aus.");
+            now = await AddCamera();
         }
-        else if (!all.Contains(device)) throw new Exception("Diese Kamera ist nicht angeschlossen.");
+        try
+        {
+            if (added || plugged == null) plugged = await Plugged(now);
+            var all = (plugged ?? []).Keys.ToList();
+            if (device == "")
+            {
+                if (all.Count < 2) throw new Exception("OBS findet nur eine Kamera.");
+                device = all[(all.IndexOf(now.Device) + 1) % all.Count];
+            }
+            else device = Cameras.InObs(device, plugged ?? []) ?? throw new Exception("OBS findet diese Kamera nicht. Vielleicht benutzt sie gerade ein anderes Programm, oder sie ist nicht eingesteckt.");
+        }
+        catch when (added) { await Try("RemoveInput", new() { ["inputName"] = now.Source }); plugged = null; throw; }
         if (device == now.Device) { if (!Visible(now.Source)) await Run("source", now.Source, "on"); return; }
         // A camera only serves one source. If the other has its own, show that one instead.
         if (cameras.Find(c => c.Device == device) is { } other)
@@ -258,8 +275,27 @@ static class Obs
             if (Visible(now.Source)) await Run("source", now.Source, "off");
         }
         else await Request("SetInputSettings", new() { ["inputName"] = now.Source, ["inputSettings"] = new JsonObject { [cameraKinds[now.Kind]] = device } });
-        if (!Visible(cameras.Find(c => c.Device == device)?.Source ?? now.Source)) await Run("source", now.Source, "on"); // chosen means: this one, now
+        if (added) News = "Die Kamera liegt jetzt in deiner OBS-Szene unten rechts. Dort kannst du sie verschieben und größer ziehen.";
+        else if (!Visible(cameras.Find(c => c.Device == device)?.Source ?? now.Source)) await Run("source", now.Source, "on"); // chosen means: this one, now
         changed.Release(); // OBS sends no event for new settings
+    }
+
+    /// The first camera of this OBS, small in the lower right corner of the current scene.
+    static async Task<Camera> AddCamera()
+    {
+        const string name = "s1xdeck Kamera";
+        var kinds = (await Request("GetInputKindList", new() { ["unversioned"] = true }))!["inputKinds"]!.AsArray().Select(k => (string)k!).ToList();
+        var kind = cameraKinds.Keys.FirstOrDefault(kinds.Contains) ?? throw new Exception("Dieses OBS kann keine Kameras.");
+        var scene = (string)(await Request("GetSceneList"))!["currentProgramSceneName"]!;
+        var item = (int)(await Request("CreateInput", new() { ["sceneName"] = scene, ["inputName"] = name, ["inputKind"] = kind, ["inputSettings"] = new JsonObject(), ["sceneItemEnabled"] = true }))!["sceneItemId"]!;
+        var video = await Request("GetVideoSettings");
+        var (width, height) = ((double)video!["baseWidth"]!, (double)video["baseHeight"]!);
+        await Request("SetSceneItemTransform", new() { ["sceneName"] = scene, ["sceneItemId"] = item, ["sceneItemTransform"] = new JsonObject
+        {
+            ["positionX"] = width * .98, ["positionY"] = height * .965, ["alignment"] = 2 | 8 /* its lower right corner */,
+            ["boundsType"] = "OBS_BOUNDS_SCALE_INNER", ["boundsAlignment"] = 2 | 8, ["boundsWidth"] = width * .3, ["boundsHeight"] = height * .3,
+        } });
+        return new(name, kind, "");
     }
 
     /// Puts the chat into the current scene as a browser source, bottom left. Again: it gets the new address and moves nothing.

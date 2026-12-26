@@ -71,10 +71,10 @@ public class Connected extends Service {
         return v;
     }
 
-    /** One row has room for five of them. What has no short number, such as the song, only stands in the big one. */
+    /** One row has room for four of them. What has no short number, such as the song, only stands in the big one. */
     RemoteViews small(JSONArray all) throws JSONException {
         RemoteViews v = new RemoteViews(getPackageName(), R.layout.note_small);
-        for (int i = 0, n = 0; i < all.length() && n < 5; i++) {
+        for (int i = 0, n = 0; i < all.length() && n < 4; i++) {
             JSONObject p = all.getJSONObject(i);
             String value = p.optString("value");
             if (value.isEmpty() && !p.optString("kind").equals("mic")) continue;

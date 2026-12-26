@@ -44,6 +44,14 @@ static class Song
         _ = mode switch { "play" => await player.TryPlayAsync(), "next" => await player.TrySkipNextAsync(), "previous" => await player.TrySkipPreviousAsync(), "toggle" => await player.TryTogglePlayPauseAsync(), _ => await player.TryPauseAsync() };
     }
 
+    /// Every player, browsers too.
+    public static async Task PauseAll()
+    {
+        foreach (var s in manager?.GetSessions() ?? [])
+            try { if (s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) await s.TryPauseAsync(); }
+            catch (Exception e) { Store.Log("Pause: " + e.Message); }
+    }
+
     public static async Task Loop()
     {
         manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();

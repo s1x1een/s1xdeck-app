@@ -36,7 +36,7 @@ static class Store
                     if (c.Version >= current) return;
                     File.Copy(file, file + ".vorher", overwrite: true);
                     if (c.Version < 3) using (var before = File.Create(Deck.Before)) Deck.Save(before); // the settings offer to bring it back
-                    Set(_ => c with { Version = current, Pages = WithoutOld(c.Version < 3 ? Upgrade(c.Pages) : c.Pages) });
+                    Set(_ => c with { Version = current, Pages = WithDark(WithoutOld(c.Version < 3 ? Upgrade(c.Pages) : c.Pages)) });
                     return;
                 }
             }
@@ -85,7 +85,7 @@ static class Store
         return pages;
     }
 
-    const int current = 4;
+    const int current = 5;
     // The pages as versions 1.0 and 1.1 delivered them.
     static readonly HashSet<string> outdated = ["CA2DB0C790838282", "1F170AE7B5DEA3F8", "EFC76DBD2216A810",
         "F73C2D5B7598C7AE", "3423DEE988A2FC61", "4A9D493E195FE423", "F181BCE509BB9E53", "174746E43A992401", "BA3E0459AF94FED0", "88823158D6A883DB",
@@ -107,6 +107,18 @@ static class Store
         var ids = pages.Select(p => (string?)p!["id"]).ToHashSet();
         foreach (var a in pages.SelectMany(p => p!["tiles"]!.AsArray()).SelectMany(t => t!["actions"]!.AsArray()))
             if ((string?)a!["type"] == "page" && (string?)a["page"] is { } to && !ids.Contains(to) && moved.TryGetValue(to, out var now)) a["page"] = now;
+        return pages;
+    }
+
+    /// 1.3.2 can switch only the screens off. The button goes below everything else on the page for the PC, unless there is one.
+    static JsonArray WithDark(JsonArray pages)
+    {
+        var page = pages.FirstOrDefault(p => (string?)p!["id"] == "pc");
+        var dark = DefaultPages().First(p => (string?)p!["id"] == "pc")!["tiles"]!.AsArray().First(t => (string?)t!["id"] == "bildschirm")!.DeepClone();
+        if (page?["tiles"] is not JsonArray tiles || pages.SelectMany(p => p!["tiles"]!.AsArray()).SelectMany(t => t!["actions"]!.AsArray()).Any(a => (string?)a!["type"] == "pc" && (string?)a["name"] == "dark")) return pages;
+        dark["y"] = tiles.Count == 0 ? 0 : tiles.Max(t => ((int?)t!["y"] ?? 0) + ((int?)t["h"] ?? 1));
+        dark["w"] = Math.Min((int)dark["w"]!, (int?)page["cols"] ?? 4);
+        tiles.Add(dark);
         return pages;
     }
 

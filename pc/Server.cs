@@ -113,6 +113,7 @@ static class Server
         Background("Chat", Chat.Start);
         Background("Song", Song.Loop);
         Background("Kabel", Cable.Loop);
+        Background("Kameras", Cameras.Loop);
         Background("Claude", WatchClaude);
         // On its own, because slow sensors must not look like a dead connection: phones count on a report every 2 s.
         Background("Takt", async () => { while (true) { BroadcastState(); await Task.Delay(2000); } });
@@ -253,6 +254,7 @@ static class Server
         chat = Chat.State,
         lyrics = Lyrics.State,
         overlays = Overlays.State,
+        cams = Cameras.All.Select(c => new { id = c.Id, name = c.Name }),
         look = new { lang = Store.Cur.Lang, accent = Store.Cur.Accent, background = Store.Cur.Background, picture = Store.Cur.Picture ?? "", dim = Store.Cur.Dim, winter = Winter.Now, taskbar = Store.Cur.Taskbar ?? Taskbar.Usual, moved = Store.Cur.TaskbarAt != null, bar = BarStyle.Now.State, notice = Store.Cur.Notice ?? Taskbar.Usual },
         notice = Notice(),
         app = new
@@ -260,7 +262,7 @@ static class Server
             name = Environment.MachineName, cable = Cable.State,
             version = Updater.Version, ram = (Environment.WorkingSet >> 20) / 10 * 10, // rounded, or the panel would redraw all the time
             admin = Environment.IsPrivilegedProcess, driverMissing = Pc.DriverMissing, driverProblem = Pc.DriverProblem, claude = ClaudeHook.On,
-            phones = Phones, names = PhoneNames, links = Net.Links, mobileData = Net.MobileData, devices, device = Store.Cur.Device, device2 = Store.Cur.Device2, autostart = Program.Autostart, before = File.Exists(Deck.Before),
+            dark = Dark.On, phones = Phones, names = PhoneNames, links = Net.Links, mobileData = Net.MobileData, devices, device = Store.Cur.Device, device2 = Store.Cur.Device2, autostart = Program.Autostart, before = File.Exists(Deck.Before),
         },
         asks = asks.Values.Select(a => new { id = a.Id, tool = a.Tool, input = a.Input, folder = a.Folder }),
     };
@@ -337,6 +339,7 @@ static class Server
                 // Chosen from a list instead of with a button of its own.
                 case "pick" when (string?)m["type"] is "scene" or "cam" or "micdev" or "outdev" or "dsound" or "overlay":
                     try { await Actions.Run(new JsonObject { ["type"] = (string?)m["type"], ["name"] = (string?)m["name"] }, ""); if ((string?)m["type"] == "cam" && (string?)m["on"] is { } on) await Actions.Camera(on); } finally { BroadcastState(); }
+                    if (Interlocked.Exchange(ref Obs.News, null) is { } news) me.Out.Writer.TryWrite(Bytes(new { t = "toast", text = news }));
                     break;
                 case "lyrics": Lyrics.Set(m); break;
                 case "overlays":

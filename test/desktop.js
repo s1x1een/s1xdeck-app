@@ -4,7 +4,7 @@ const assert = require("assert"), fs = require("fs"), path = require("path"), ht
 const { data, config, wait, ok, until, alive, connect, powershell } = require("./env.js"), [, , exe, ip, shots] = process.argv;
 const installed = path.join(process.env.LOCALAPPDATA, "Programs/s1xdeck/s1xdeck.exe"), links = [path.join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs/s1xdeck.lnk"), path.join(process.env.USERPROFILE, "Desktop/s1xdeck.lnk")];
 const entry = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\s1xdeck"]).status === 0;
-const env = { ...process.env, S1XDECK_SITE: "http://127.0.0.1:1", S1XDECK_TWITCH: "ws://127.0.0.1:7701", S1XDECK_CLAUDE: path.join(__dirname, "fakeclaude.cmd"), S1XDECK_TEST_KEYS: "1", S1XDECK_CHAT_PAGES: "http://127.0.0.1:7702", S1XDECK_LYRICS: "http://127.0.0.1:7702" };
+const env = { ...process.env, S1XDECK_SITE: "http://127.0.0.1:1", S1XDECK_TWITCH: "ws://127.0.0.1:7701", S1XDECK_CLAUDE: path.join(__dirname, "fakeclaude.cmd"), S1XDECK_TEST_KEYS: "1", S1XDECK_CAMERAS: "Testkamera A|Testkamera B|Testkamera C", S1XDECK_CHAT_PAGES: "http://127.0.0.1:7702", S1XDECK_LYRICS: "http://127.0.0.1:7702" };
 
 const screen = `Add-Type -A System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes; Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);'
 $a = [Windows.Automation.AutomationElement]
@@ -14,9 +14,6 @@ function Click($e, $right) { $r = $e.Current.BoundingRectangle; [W.M]::SetCursor
 function Shot($name) { ${shots ? `$r = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $r.Width, $r.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("${path.resolve(shots ?? ".")}\\$name.png")` : ""} }
 `;
 /** Runs PowerShell with the helpers above and gives back what it prints. */
-/** Everything that belongs to s1xdeck, also the parts of Edge that it starts. */
-const ram = when => console.log(`RAM (${when}):`, ps(`$all = Get-CimInstance Win32_Process; $ids = @((Get-Process s1xdeck).Id); do { $n = $ids.Count; $ids = @($all | ? { $_.ProcessId -in $ids -or $_.ParentProcessId -in $ids } | % { $_.ProcessId } | select -Unique) } while ($ids.Count -ne $n)
-  $p = Get-CimInstance Win32_PerfRawData_PerfProc_Process | ? { $_.IDProcess -in $ids } | group { $_.Name -replace '#.*' }; ($p | % { "$($_.Name) x$($_.Count): $([int](($_.Group | measure WorkingSetPrivate -Sum).Sum / 1MB)) MB" }) -join ', '`));
 const VERSE = ["Schnee fällt leise auf die Stadt", "und der Stream geht wieder an", "tausend Lichter, alle wach", "keiner von uns schläft heut Nacht", "drück den Knopf und wir sind live", "mitten in der Winterzeit", "alle Freunde sind dabei", "bis der Morgen wieder scheint"];
 const ps = script => powershell(screen + script).trim();
 const there = name => ps(`if (Find '${name}') { 'da' }`) === "da", click = name => ps(`$e = Find '${name}'; if ($e) { Click $e; 'da' }`) === "da";
@@ -164,6 +161,7 @@ const served = [], pages = {
     fs.mkdirSync(path.join(obsHome, "plugin_config/obs-websocket"), { recursive: true });
     fs.writeFileSync(path.join(obsHome, "plugin_config/obs-websocket/config.json"), JSON.stringify({ alerts_enabled: false, auth_required: true, first_load: false, server_enabled: true, server_password: "nur-ein-test", server_port: 4455 }));
     for (const f of ["global.ini", "user.ini"]) fs.writeFileSync(path.join(obsHome, f), "[General]\nFirstRun=true\nEnableAutoUpdates=false\n");
+    await part("Kamera", () => require("./kamera.js")());
     spawn(obsExe, ["--multi", "--disable-shutdown-check", "--disable-updater"], { cwd: path.dirname(obsExe), stdio: "ignore" });
   }
   await part("Song", async () => {
@@ -184,6 +182,39 @@ const served = [], pages = {
       await over.waitForSelector("text=Testlied ä");
       await until(() => over.evaluate(() => document.querySelector(".song img").naturalWidth > 0), "Bild im Overlay");
       if (shots) await over.screenshot({ path: path.join(shots, "song.png") });
+      // A heart is made of two signs. A program like WhatsApp takes the first one for the emoji, so it has to come in one piece, and what was copied before must stay.
+      const chat = await b.newPage();
+      await chat.setContent('<div contenteditable style="font-size:40px;height:200px"></div>');
+      await chat.evaluate(() => { window.seen = []; const d = document.querySelector("div"); d.focus(); d.addEventListener("input", () => seen.push(d.textContent)); });
+      await chat.bringToFront(); await chat.click("div");
+      ps("Set-Clipboard 'vorher kopiert'");
+      const pages = structuredClone(config().Pages), heart = structuredClone(pages);
+      heart[0].tiles.push({ id: "herz", x: 0, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "❤️" }] }, { id: "lachen", x: 1, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "😂" }] }, { id: "nacht", x: 2, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "pc", name: "dark" }] });
+      me.send({ t: "save", pages: heart });
+      for (const id of ["herz", "herz", "lachen", "herz"]) { me.send({ t: "press", id }); await wait(700); }
+      const typed = await chat.evaluate(() => [document.querySelector("div").textContent, seen]);
+      assert.equal(typed[0], "❤️❤️😂❤️", "ohne Lücken: " + JSON.stringify(typed));
+      assert(!typed[1].some(s => /\u2764(?!\uFE0F)/.test(s)), "nie ein halbes Herz: " + JSON.stringify(typed[1]));
+      assert.equal(ps("Get-Clipboard"), "vorher kopiert");
+      await chat.close(); await p.bringToFront();
+      ok("Emojis aus mehreren Zeichen kommen am Stück, die Zwischenablage bleibt");
+
+      // Only the screens off: music pauses, sound off, any key brings it back.
+      await until(() => me.song.song?.on, "Musik läuft");
+      const loud = me.state.levels.master;
+      me.send({ t: "press", id: "nacht" });
+      await until(() => me.state.app.dark && me.state.levels.master === 0 && me.song.song?.on === false, "Bildschirm aus, Musik und Ton auch: " + JSON.stringify([me.state.app.dark, me.state.levels.master]), 15000);
+      await wait(4000);
+      assert(me.state.app.dark, "bleibt aus, solange niemand etwas drückt");
+      ps("[W.M]::mouse_event(1, 3, 3, 0, 0)");
+      await until(() => !me.state.app.dark && me.state.levels.master === loud, "wieder da", 15000);
+      me.send({ t: "press", id: "nacht" }); await until(() => me.state.app.dark, "noch einmal"); await wait(2600);
+      me.send({ t: "press", id: "nacht" }); await until(() => !me.state.app.dark && me.state.levels.master === loud, "auch mit dem Knopf wieder an", 15000);
+      me.send({ t: "save", pages });
+      await p.evaluate(() => document.querySelector("audio").play());
+      await until(() => me.song.song?.on, "Musik läuft wieder");
+      ok("Bildschirm aus: Musik pausiert, Ton stumm, eine Taste oder der Knopf holt alles zurück");
+
       // The words on top of the screen.
       me.send({ t: "lyrics", on: true, look: "plain" });
       await until(() => me.state.lyrics.on && me.state.lyrics.hint === "", "Songtext gefunden: " + JSON.stringify(me.state.lyrics), 15000);
@@ -191,6 +222,7 @@ const served = [], pages = {
       await p.bringToFront();
       // A full screen like a game, so the pictures show how it looks there.
       const cdp = await p.context().newCDPSession(p), { windowId } = await cdp.send("Browser.getWindowForTarget"), size = windowState => cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState } });
+      ps("(New-Object -ComObject Shell.Application).MinimizeAll()"); await wait(800); await p.bringToFront(); await size("normal");
       await size("fullscreen");
       await p.evaluate(() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;background:url(http://127.0.0.1:7619/night.svg) center bottom/cover,linear-gradient(#0a0f2c,#33184a 60%,#6b2347)"; document.body.append(d); });
       await wait(1500);
@@ -281,7 +313,6 @@ const served = [], pages = {
     click("Fertig");
     await until(() => !seen(), "Fenster geht wieder weg");
     me.send({ t: "chat", twitch: "", youtube: "", tiktok: "", on: false });
-      ram("Fenster und Live-Chat mit YouTube");
     ok("YouTube (nachgebaut): anmelden, mitlesen und das Menü einer Person öffnen");
   });
 

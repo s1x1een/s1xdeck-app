@@ -80,6 +80,18 @@ static class Mixer
         else if (mode is "up" or "down") Set(key, now + (mode == "up" ? 5 : -5));
     }
 
+    /// The whole PC, without touching a slider. Returns whether it was silent before.
+    public static bool Silence(bool quiet)
+    {
+        using var all = new MMDeviceEnumerator();
+        if (!all.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)) return true;
+        var v = all.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia).AudioEndpointVolume;
+        var was = v.Mute;
+        v.Mute = quiet;
+        Read();
+        return was;
+    }
+
     /// id: one microphone, or "" for all.
     public static void SetMic(string mode, string id)
     {

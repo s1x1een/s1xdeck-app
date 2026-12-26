@@ -379,6 +379,10 @@
      "en": "Lock, sleep, restart or shut down the PC"
     },
     {
+     "de": "Nur den Bildschirm ausmachen, der PC arbeitet weiter",
+     "en": "Turn off only the screen while the PC keeps working"
+    },
+    {
      "de": "Knöpfe über Tasten am PC auslösen, zum Beispiel den Nummernblock",
      "en": "Trigger buttons with keys on the PC, such as the number pad"
     },

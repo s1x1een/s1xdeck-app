@@ -56,6 +56,7 @@ static class RightClick
             Item(T("PC-Ton aus", "PC sound off"), () => { Mixer.Change("master", "toggle"); Server.BroadcastState(); }, Mixer.Levels.GetValueOrDefault("master", 1) == 0),
             Item(T("Mikro überall stumm", "Mute mic everywhere"), () => { Mixer.SetMic("toggle", ""); Server.BroadcastState(); }, Mixer.Mic == false),
             new ToolStripSeparator(),
+            Item(T("Bildschirm aus, PC läuft weiter", "Screen off, PC keeps running"), () => _ = Dark.Switch(), Dark.On),
             Item(T("Songtext auf dem Bildschirm", "Lyrics on the screen"), () => { Lyrics.Switch("toggle"); Server.BroadcastState(); }, Store.Cur.Lyrics?.On == true),
             Item(T("Songtext verschieben", "Move the lyrics"), () => Lyrics.Move(true)),
             Item(T("Anzeige auf dem Bildschirm verschieben", "Move the display on the screen"), () => ScreenBar.Move(true)),
