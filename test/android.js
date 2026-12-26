@@ -1,19 +1,25 @@
 // The Android app on an emulator or phone (adb), against two PCs that are only made up here: one in the network, one on the cable.
 // Usage: node test/android.js <s1xdeck.apk> [screenshot-folder]. Removes an installed s1xdeck app before. For an emulator, where 10.0.2.2 is this computer.
-const { execFileSync } = require("child_process"), http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), assert = require("assert");
+const { Worker, isMainThread, parentPort, workerData } = require("worker_threads"), { execFileSync } = require("child_process"), http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), assert = require("assert");
 const { WebSocketServer } = (() => { const { wsServer } = require(path.join(path.dirname(require.resolve("playwright-core/package.json", { paths: [require.resolve("playwright")] })), "lib/utilsBundle.js")); return { WebSocketServer: wsServer }; })();
 const [, , apk, shots] = process.argv, web = path.join(__dirname, "../pc/web"), sample = require("./state.json"), wait = ms => new Promise(r => setTimeout(r, ms)), ok = t => console.log("ok", t);
 // An emulator on a small machine drops out for a moment now and then. That says nothing about the app, so ask again.
 const adb = (...a) => { for (let i = 0; ; i++) try { return execFileSync("adb", a, { maxBuffer: 5e7, stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { if (i > 5 || !/offline|closed|no devices/.test(String(e.stderr))) throw e; execFileSync("sleep", ["4"]); execFileSync("adb", ["wait-for-device"], { timeout: 60000 }); } }, sh = c => adb("shell", c).toString();
 const until = async (f, what, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end;) { try { if (await f()) return; } catch (e) { if (e instanceof assert.AssertionError) throw e; } await wait(300); } throw new Error("Zeit um: " + what); };
 
+/** A made-up PC with a thread of its own: this one stands still while adb works, and a phone notices when its PC goes silent. */
+const pc = (...how) => {
+  const me = { phones: { size: 0 }, seen: [], said: [] };
+  new Worker(__filename, { workerData: how }).on("message", ([what, v]) => what === "phones" ? me.phones.size = v : me[what].push(v)).on("error", e => { throw e; });
+  return me;
+};
 /** As much of s1xdeck.exe as a phone needs. */
-function pc(name, port, host, code) {
-  const me = { name, token: crypto.randomBytes(16).toString("hex"), phones: new Set(), seen: [], said: [] };
+function serve(name, port, host, code) {
+  const me = { token: crypto.randomBytes(16).toString("hex"), phones: new Set() }, count = () => parentPort.postMessage(["phones", me.phones.size]);
   const files = { "/": "index.html", "/overlay": "overlay.html" }, types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
   const server = http.createServer((q, r) => {
     const u = new URL(q.url, "http://x"), f = path.join(web, files[u.pathname] ?? path.basename(u.pathname));
-    me.seen.push(q.url);
+    parentPort.postMessage(["seen", q.url]);
     if (u.pathname === "/proof") return r.end("s1xdeck!" + crypto.createHmac("sha256", me.token).update("s1xdeck?" + u.searchParams.get("n")).digest("hex"));
     if (u.pathname === "/pair") { let body = ""; q.on("data", d => body += d).on("end", () => { const good = JSON.parse(body).code === code; r.statusCode = good ? 200 : 401; r.end(good ? JSON.stringify({ token: me.token }) : ""); }); return; }
     if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
@@ -22,14 +28,13 @@ function pc(name, port, host, code) {
   }).listen(port, host);
   new WebSocketServer({ server, path: "/ws" }).on("connection", (c, q) => {
     if (!q.url.includes(me.token)) return c.close(4401);
-    me.phones.add(c);
+    me.phones.add(c); count();
     const say = m => c.readyState === 1 && c.send(JSON.stringify(m));
     say({ t: "hello", local: false, pages: JSON.parse(fs.readFileSync(path.join(web, "default.json"))) }); say(sample.chat); say(sample.song);
     const tell = () => say({ ...sample.state, app: { ...sample.state.app, name, phones: 1 }, notice: { title: "Verbunden mit " + name, text: "CPU 34 %", parts: [{ kind: "phones", name: "Handys", value: "2", more: "2", load: null, alert: false }, { kind: "cpu", name: "CPU", value: "92°", more: "34 % · 92°", load: 34, alert: true }, { kind: "gpu", name: "GPU", value: "48°", more: "71 % · 48°", load: 71, alert: false }, { kind: "ram", name: "RAM", value: "57 %", more: "57 %", load: 57, alert: false }, { kind: "volume", name: "Ton", value: "62", more: "62 %", load: null, alert: false }, { kind: "song", name: "Song", value: "", more: "Die Beispielband – Nachtfahrt", load: null, alert: false }] } });
     tell(); const t = setInterval(tell, 2000);
-    c.on("message", d => me.said.push(JSON.parse(d))); c.on("close", () => { clearInterval(t); me.phones.delete(c); });
+    c.on("message", d => parentPort.postMessage(["said", JSON.parse(d)])); c.on("close", () => { clearInterval(t); me.phones.delete(c); count(); });
   });
-  return me;
 }
 
 /** What is on the screen: [text, x, y]. */
@@ -43,7 +48,7 @@ const hold = async text => { await shows(text); const [, x, y] = at(text); sh(`i
 const shot = name => { if (shots) try { fs.writeFileSync(path.join(shots, name + ".png"), adb("exec-out", "screencap", "-p")); } catch (e) { console.log("  kein Bild:", name, e.message.split("\n")[1]); execFileSync("adb", ["wait-for-device"], { timeout: 60000 }); } }; // emulators drop out now and then
 const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh("am force-stop de.s1x.deck");
 
-(async () => {
+if (!isMainThread) serve(...workerData); else (async () => {
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const desk = pc("SCHREIBTISCH", 7619, "0.0.0.0", "123456"), couch = pc("LAPTOP", 7620, "127.0.0.1", "654321");
   try { adb("uninstall", "de.s1x.deck"); } catch { }
