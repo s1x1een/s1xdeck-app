@@ -85,9 +85,9 @@ run(async me => {
       assert.deepEqual(await tabs(phone), ["Eins", "Zwei", "Drei"]);
       await until(async () => (await tabs(pc)).join() === "Eins,Zwei,Drei", "PC zieht nach");
       await touch(await middle(phone, '#tabs >> text="Zwei"'), await middle(phone, '#tabs >> text="Zwei"'), 600);
-      await phone.waitForSelector('#panel >> text=Seite löschen');
+      await phone.tap("#menu >> text=Umbenennen und einstellen"); await phone.waitForSelector('#panel >> text=Seite löschen');
       await phone.click("#panel >> text=Schließen");
-      ok("Seiten oben verschieben: Maus und Finger, langes Drücken ohne Ziehen öffnet die Einstellungen der Seite");
+      ok("Seiten oben verschieben: Maus und Finger, langes Drücken ohne Ziehen öffnet das Menü der Seite");
       await phone.evaluate(() => goTo(0));
       await touch({ x: 330, y: 700 }, { x: 90, y: 690 });
       assert.equal(await phone.textContent("#tabs [aria-current]"), "Zwei", "nach links wischen");
@@ -146,19 +146,27 @@ run(async me => {
 
       // Which camera: a tap shows them all, holding switches it on or off. Made up, there is no camera here.
       await phone.evaluate(() => { page().tiles.push({ ...newTile({ label: "Cam", actions: [{ type: "source", name: "Webcam", mode: "toggle" }] }), id: "camera", y: 4 }); window.said = []; const real = ws.send.bind(ws); ws.send = m => { const p = JSON.parse(m); if (["press", "pick"].includes(p.t)) said.push(p); else real(m); };
-        const u = update; update = () => { state.obs.cams = [{ id: "a", name: "Logitech" }, { id: "b", name: "Elgato" }]; state.obs.cam = "a"; state.obs.camSources = ["Webcam"]; state.cams = [{ id: "w", name: "Logitech" }, { id: "x", name: "Handy-Cam" }]; u(); }; draw(); });
-      const said = () => phone.evaluate(() => said.splice(0).map(m => [m.t, m.name ?? m.id, m.on ?? ""].join(" ")));
+        const u = update; update = () => { Object.assign(state.obs, { connected: true, cam: "a", view: "small", dcamdev: "b", camSources: ["Webcam"] }); state.cams = [{ id: "a", name: "Logitech", also: "obs-a" }, { id: "b", name: "Elgato", also: "" }, { id: "x", name: "Handy-Cam", also: "" }]; u(); }; draw(); });
+      const said = () => phone.evaluate(() => said.splice(0).map(m => [m.t, m.type === "cam" || m.t === "press" ? "" : m.type, m.name ?? m.id, m.mode ?? "", m.on ?? ""].filter(Boolean).join(" ")));
       await phone.tap('.tile >> text="Cam"'); await phone.waitForSelector("#menu[open] >> text=Welche Kamera?");
-      assert.deepEqual((await phone.locator("#menu button").allInnerTexts()).slice(1, 4), ["Logitech", "Elgato", "Handy-Cam"], "die von OBS und die vom PC, keine doppelt");
+      assert.deepEqual((await phone.locator("#menu button").allInnerTexts()).slice(1, 4), ["Logitech", "Elgato", "Handy-Cam"], "alle Kameras");
       assert.deepEqual(await said(), [], "tippen schaltet nichts");
       await phone.tap('#menu >> text="Elgato"'); await wait(400);
       assert.deepEqual(await said(), ["pick b camera"], "gewählt");
       await touch(await middle(phone, '.tile >> text="Cam"'), await middle(phone, '.tile >> text="Cam"'), 700);
       await wait(300);
-      assert.deepEqual(await said(), ["press camera "], "halten schaltet an oder aus");
+      assert.deepEqual(await said(), ["press camera"], "halten schaltet an oder aus");
       assert.equal(await phone.locator("#menu[open]").count(), 0);
+      // The camera mixer: every camera for the stream and for Discord, and how big it is.
+      await phone.evaluate(() => { page().tiles = [{ ...newTile({ widget: "cams" }), id: "mix", w: 4, h: 4 }, { ...newTile({ label: "Alt", actions: [{ type: "cam", name: "obs-a" }] }), id: "old", y: 4 }, { ...newTile({ label: "Hin", actions: [{ type: "dcamdev", name: "next" }] }), id: "next", x: 1, y: 4, w: 2 }, { ...newTile({ label: "Voll", actions: [{ type: "view", name: "b", mode: "full" }] }), id: "full", x: 3, y: 4 }]; draw(); });
+      await wait(300); const lit = () => phone.locator(".tile.cams [aria-pressed=true]").allInnerTexts();
+      assert.deepEqual([(await phone.locator(".tile.cams button").allInnerTexts()).map(t => t.trim()), (await lit()).map(t => t.trim())], [["Logitech", "Elgato", "Handy-Cam", "Klein", "Fullcam", "Reaction", "Aus", "Logitech", "Elgato", "Handy-Cam"], ["Logitech", "Klein", "Elgato"]]);
+      assert.deepEqual(await phone.locator(".tile.cams button").evaluateAll(l => l.filter(b => { const r = b.getBoundingClientRect(); return r.height < 40 || r.width < 60 || b.scrollWidth > b.clientWidth + 1; }).map(b => b.textContent)), [], "groß genug für den Finger");
+      await phone.tap(".tile.cams >> text=Fullcam"); await phone.tap(".tile.cams button >> nth=1"); await phone.tap(".tile.cams button >> nth=7"); await phone.tap('.tile >> text="Hin"'); await phone.tap('.tile >> text="Voll"');
+      assert.deepEqual(await said(), ["pick view now full", "pick b", "pick dcamdev a", "press next", "press full"]);
+      assert.deepEqual([await phone.locator(".tile.on").allInnerTexts(), (await phone.locator(".tile:has-text('Hin') .status").innerText())], [["Alt"], "Elgato"], "Knöpfe von früher gelten weiter, der Knopf für Discord sagt, wer dran ist");
       await phone.reload(); await phone.waitForFunction(() => state && pages.length);
-      ok("Kamera: tippen zeigt alle Kameras, halten schaltet an und aus");
+      ok("Kamera: tippen zeigt alle Kameras, halten schaltet an und aus; Kamera-Mischpult mit Größe und Discord");
     },
 
     async lead() {

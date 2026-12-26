@@ -2,6 +2,7 @@
 // Usage: node test/desktop.js <s1xdeck.exe> <lan-ip> [screenshot-folder]. Installs and removes s1xdeck and clicks around, so it is meant for the test machine of GitHub.
 const assert = require("assert"), fs = require("fs"), path = require("path"), http = require("http"), { spawn, spawnSync } = require("child_process"), { chromium } = require("playwright");
 const { data, config, wait, ok, until, alive, connect, powershell } = require("./env.js"), [, , exe, ip, shots] = process.argv;
+const RED = "4278190335", BLUE = "4294901760"; // cameras without cameras: color sources in OBS
 const installed = path.join(process.env.LOCALAPPDATA, "Programs/s1xdeck/s1xdeck.exe"), links = [path.join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs/s1xdeck.lnk"), path.join(process.env.USERPROFILE, "Desktop/s1xdeck.lnk")];
 const entry = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\s1xdeck"]).status === 0;
 const env = { ...process.env, S1XDECK_SITE: "http://127.0.0.1:1", S1XDECK_TWITCH: "ws://127.0.0.1:7701", S1XDECK_CLAUDE: path.join(__dirname, "fakeclaude.cmd"), S1XDECK_TEST_KEYS: "1", S1XDECK_CAMERAS: "Testkamera A|Testkamera B|Testkamera C", S1XDECK_CHAT_PAGES: "http://127.0.0.1:7702", S1XDECK_LYRICS: "http://127.0.0.1:7702" };
@@ -50,8 +51,7 @@ const served = [], pages = {
   ok("Installiert mit einem Klick, startet auf Deutsch, liegt in Startmenü, Desktop und unter „Installierte Apps“");
 
   // ---- the parts that run everywhere ----
-  const parts = spawnSync(process.execPath, [path.join(__dirname, "neu.js"), ip], { stdio: "inherit" });
-  if (parts.status) process.exitCode = 1;
+  for (const f of ["neu.js", "seiten.js"]) if (spawnSync(process.execPath, [path.join(__dirname, f), ip], { stdio: "inherit" }).status) process.exitCode = 1;
   let me = await connect("127.0.0.1");
   const own = me.hello.pages;
 
@@ -278,7 +278,7 @@ const served = [], pages = {
         await wait(3000);
         const without = await picture();
         assert(without < full / 2, `ohne s1xdeck leer: ${without} statt ${full}`);
-        spawn(installed, ["--tray"], { env });
+        spawn(installed, ["--tray"], { env: { ...env, S1XDECK_CAMERAS: `Rot=${RED}|Blau=${BLUE}` } });
         await until(() => fetch("http://127.0.0.1:7619/").then(() => true, () => false), "neu gestartet", 30000);
         me = await connect("127.0.0.1");
         await until(async () => await picture() > full / 2, "Overlay kommt von selbst wieder", 20000);
@@ -296,6 +296,39 @@ const served = [], pages = {
       await until(() => me.song.song?.on === false, "Pause");
       ok("Laufendes Lied aus Windows gelesen: Name, Künstler, Zeit, Bild und Pause");
     } finally { me.send({ t: "songlook", anyPlayer: false }); await b.close(); }
+  });
+
+  // ---- two cameras in Discord and on stream, with the real OBS and its virtual camera, seen by another program ----
+  await part("Discord-Kamera", async () => {
+    if (!fs.existsSync(obsExe)) return console.log("-- Discord-Kamera nicht geprüft, hier ist kein OBS");
+    const obs = await require("./obs.js")(), pick = (type, name, mode) => me.send({ t: "pick", type, name, mode });
+    me.toasts = []; pick("dcamdev", RED);
+    await until(() => me.toasts.length, "eingerichtet", 60000);
+    assert(me.toasts[0].includes("Wähl jetzt in Discord einmal"), me.toasts.join(" | "));
+    const b = await chromium.launch({ headless: false, args: ["--no-proxy-server", "--use-fake-ui-for-media-stream"] }), p = await b.newPage();
+    try {
+      await p.goto("http://127.0.0.1:7619/");
+      console.log("Kameras in Windows:", await p.evaluate(async () => {
+        const all = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+        (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach(t => t.stop());
+        const cam = (await all()).find(d => d.label.startsWith("OBS Virtual Camera"));
+        window.video = Object.assign(document.createElement("video"), { muted: true, srcObject: await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: cam.deviceId } } }) });
+        await video.play();
+        return (await all()).map(d => d.label).join(", ");
+      }));
+      const seen = () => p.evaluate(() => { const c = new OffscreenCanvas(9, 9).getContext("2d"); c.drawImage(video, 0, 0, 9, 9); const [r, g, b] = c.getImageData(4, 4, 1, 1).data; return r > 180 && b < 90 ? "rot" : b > 180 && r < 90 ? "blau" : [r, g, b].join(); });
+      const shows = async (color, what) => { let last; await until(async () => (last = await seen()) === color, what, 15000).catch(e => { throw new Error(`${e.message}: ${last}`); }); };
+      await shows("rot", "erste Kamera kommt an");
+      me.toasts = []; pick("dcamdev", "next"); const start = Date.now(); await shows("blau", "Taste gedrückt, andere Kamera"); console.log(`Gewechselt nach ${Date.now() - start} ms`);
+      pick("dcamdev", "next"); await shows("rot", "und zurück");
+      // The stream is something else: full screen there, and Discord keeps its picture.
+      const { currentProgramSceneName: scene } = await obs("GetSceneList"), corner = async () => { const { imageData } = await obs("GetSourceScreenshot", { sourceName: scene, imageFormat: "png", imageWidth: 64, imageHeight: 36 }); return p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = new OffscreenCanvas(64, 36).getContext("2d"); c.drawImage(i, 0, 0); const at = (x, y) => { const [r, , b, a] = c.getImageData(x, y, 1, 1).data; return !a || r + b < 60 ? "-" : r > b ? "rot" : "blau"; }; return [at(2, 18), at(60, 30)]; }, imageData); };
+      const is = async (want, what) => { let last; await until(async () => String(last = await corner()) === want, what, 15000).catch(e => { throw new Error(`${e.message}: ${last}`); }); };
+      pick("view", BLUE, "full"); await is("blau,blau", "Fullcam"); assert.equal(await seen(), "rot");
+      pick("cam", RED); await is("rot,rot", "andere Kamera, auch groß");
+      pick("view", "now", "off"); await is("-,-", "Kamera aus"); assert.deepEqual(me.toasts, []);
+      ok("Zwei Kameras, echtes OBS: ein anderes Programm sieht in der virtuellen Kamera den Wechsel, der Stream wechselt unabhängig davon, Fullcam füllt das Bild");
+    } finally { await b.close(); }
   });
 
   // ---- the chat window ----

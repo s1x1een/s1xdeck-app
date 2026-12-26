@@ -88,7 +88,16 @@ static class Server
             all.Position = 0;
             return Results.File(all, "application/octet-stream", $"Deck {DateTime.Now:yyyy-MM-dd HH.mm}.s1xdeck");
         });
-        app.MapPost("/deck", (Delegate)((HttpContext c) => Authed(c) ? LoadDeck(c) : Task.FromResult(Results.Unauthorized())));
+        app.MapGet("/tab", (HttpContext c, string page) =>
+        {
+            if (!Authed(c)) return Results.Unauthorized();
+            var all = new MemoryStream();
+            var name = Tabs.Save(page, all);
+            all.Position = 0;
+            return Results.File(all, "application/octet-stream", Regex.Replace(name, @"[\\/:*?""<>|.\x00-\x1f]+", " ").Trim() + ".s1xtab");
+        });
+        app.MapPost("/tab", (Delegate)((HttpContext c) => Authed(c) ? Loaded(c, f => Results.Json(Tabs.Load(f, mediaTypes))) : Task.FromResult(Results.Unauthorized())));
+        app.MapPost("/deck", (Delegate)((HttpContext c) => Authed(c) ? Loaded(c, f => { LoadDeck(f); return Results.Ok(); }) : Task.FromResult(Results.Unauthorized())));
         app.MapGet("/qr", (HttpContext c, string text) => !Authed(c) ? Results.Unauthorized()
             : Results.File(PngByteQRCodeHelper.GetQRCode(text, QRCodeGenerator.ECCLevel.M, 8), "image/png"));
         app.MapPost("/claudelimit", (Delegate)(async (HttpContext c) =>
@@ -200,12 +209,14 @@ static class Server
         foreach (var c in clients.Keys) if (c != except) c.Out.Writer.TryWrite(bytes);
     }
     public static void BroadcastState() { if (!clients.IsEmpty) Broadcast(State()); }
+    public static void BroadcastPages() => Broadcast(new { t = "pages", pages = Store.Cur.Pages });
+    static void TellNews() { if (Interlocked.Exchange(ref Obs.News, null) is { } news) Broadcast(new { t = "toast", text = news }); }
 
     /// Pressed on the keyboard of the PC. Pages open on the phones.
     public static void PressFromKeyboard(string id) => Task.Run(async () =>
     {
         Broadcast(new { t = "pressed", id });
-        try { await Actions.Press(id); }
+        try { await Actions.Press(id); TellNews(); }
         catch (Exception e) { Broadcast(new { t = "toast", text = e.Message }); }
         finally { BroadcastState(); }
     });
@@ -254,7 +265,7 @@ static class Server
         chat = Chat.State,
         lyrics = Lyrics.State,
         overlays = Overlays.State,
-        cams = Cameras.All.Select(c => new { id = c.Id, name = c.Name }),
+        cams = Obs.AllCameras().Select(c => new { id = c.Id, name = c.Name, also = c.Also }),
         look = new { lang = Store.Cur.Lang, accent = Store.Cur.Accent, background = Store.Cur.Background, picture = Store.Cur.Picture ?? "", dim = Store.Cur.Dim, winter = Winter.Now, taskbar = Store.Cur.Taskbar ?? Taskbar.Usual, moved = Store.Cur.TaskbarAt != null, bar = BarStyle.Now.State, notice = Store.Cur.Notice ?? Taskbar.Usual },
         notice = Notice(),
         app = new
@@ -318,6 +329,7 @@ static class Server
             {
                 case "press":
                     try { await Actions.Press((string?)m["id"], (string?)m["pick"] ?? ""); } finally { BroadcastState(); }
+                    TellNews();
                     break;
                 // shortcut: the last save wins if PC and phone edit in the same second, merge per tile if that ever hurts
                 case "save" when Store.ValidPages(m["pages"]):
@@ -337,10 +349,15 @@ static class Server
                     BroadcastState();
                     break;
                 // Chosen from a list instead of with a button of its own.
-                case "pick" when (string?)m["type"] is "scene" or "cam" or "micdev" or "outdev" or "dsound" or "overlay":
-                    try { await Actions.Run(new JsonObject { ["type"] = (string?)m["type"], ["name"] = (string?)m["name"] }, ""); if ((string?)m["type"] == "cam" && (string?)m["on"] is { } on) await Actions.Camera(on); } finally { BroadcastState(); }
-                    if (Interlocked.Exchange(ref Obs.News, null) is { } news) me.Out.Writer.TryWrite(Bytes(new { t = "toast", text = news }));
+                case "pick" when (string?)m["type"] is "scene" or "cam" or "view" or "dcamdev" or "micdev" or "outdev" or "dsound" or "overlay":
+                    try { await Actions.Run(new JsonObject { ["type"] = (string?)m["type"], ["name"] = (string?)m["name"], ["mode"] = (string?)m["mode"] }, ""); if ((string?)m["type"] is "cam" or "dcamdev" && (string?)m["on"] is { } on) await Actions.Camera(on); } finally { BroadcastState(); }
+                    TellNews();
                     break;
+                case "tabcode":
+                    var (tab, code) = Tabs.Code((string?)m["page"] ?? "");
+                    me.Out.Writer.TryWrite(Bytes(new { t = "tabcode", name = tab, code }));
+                    break;
+                case "tabread": me.Out.Writer.TryWrite(Bytes(new { t = "tab", page = Tabs.Read((string?)m["code"] ?? "") })); break;
                 case "lyrics": Lyrics.Set(m); break;
                 case "overlays":
                     var set = (string?)m["name"] ?? "";
@@ -461,20 +478,19 @@ static class Server
         return Results.Json(new { file = target });
     }
 
-    static async Task<IResult> LoadDeck(HttpContext c)
+    static async Task<IResult> Loaded(HttpContext c, Func<Stream, IResult> use)
     {
         c.Features.Get<IHttpMaxRequestBodySizeFeature>()!.MaxRequestBodySize = 1 << 30; // many sounds
         using var file = new FileStream(Path.GetTempFileName(), FileMode.Open, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         await c.Request.Body.CopyToAsync(file, c.RequestAborted);
         file.Position = 0;
-        try { LoadDeck(file); }
+        try { return use(file); }
         catch (Exception e) { Store.Log(e.ToString()); return Results.BadRequest(e.Message); }
-        return Results.Ok();
     }
     static void LoadDeck(Stream from)
     {
         Deck.Load(from, mediaTypes);
-        Broadcast(new { t = "pages", pages = Store.Cur.Pages });
+        BroadcastPages();
         BroadcastState();
     }
 

@@ -100,7 +100,7 @@ run(async me => {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
   await wait(750);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await phone.fill("#panel input >> nth=0", "Home");
+  await phone.tap("#menu >> text=Umbenennen und einstellen"); await phone.fill("#panel input >> nth=0", "Home");
   await pc.waitForSelector('#tabs >> text="Home"');
   await phone.click("#panel >> text=Schließen");
   ok("Seiten umbenennen mit Rechtsklick und mit langem Drücken");
@@ -116,7 +116,7 @@ run(async me => {
   ok("Rechtsklick auf einen Knopf: einmal zeigt die Auswahl, zweimal öffnet seine Einstellungen");
 
   // Every ready-made button can be created, and the PC knows every hotkey in it.
-  await pc.click("text=+ Seite");
+  await pc.click("text=+ Seite"); await pc.click("#menu >> text=Leer anfangen");
   const groups = await pc.evaluate(() => Object.values(READY).map(l => l.length));
   let n = 0;
   for (const [g, count] of groups.entries()) for (let i = 0; i < count; i++) {

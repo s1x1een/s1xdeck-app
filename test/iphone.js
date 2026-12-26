@@ -59,7 +59,7 @@ run(async pc => {
   ok("Einstellungen passen auf den Bildschirm, ohne Kabel kommt ein Hinweis");
 
   await click("#edit");
-  await click("//nav//button[text()='+ Seite']");
+  await click("//nav//button[text()='+ Seite']"); await click("//dialog[@id='menu']//button[text()='Leer anfangen']");
   await click("//*[@id='panel']//button[text()='Schließen']");
   await wait(400);
   await js(() => document.querySelector(".slot").click());

@@ -16,20 +16,20 @@ static class Deck
         where place.Item1[place.Item2] is JsonValue v && v.TryGetValue<string>(out var name) && name != ""
         select place;
 
-    public static void Save(Stream to)
+    public static IEnumerable<string> Media(JsonArray pages) => Files(pages).Select(f => Path.GetFileName((string)f.In[f.Key]!));
+
+    public static void Pack(Stream to, JsonObject what, IEnumerable<string> media)
     {
-        var c = Store.Cur;
         using var zip = new ZipArchive(to, ZipArchiveMode.Create, leaveOpen: true);
-        using (var w = new StreamWriter(zip.CreateEntry("deck.json").Open()))
-            w.Write(new JsonObject { ["s1xdeck"] = 1, ["pages"] = c.Pages.DeepClone(), ["accent"] = c.Accent, ["background"] = c.Background, ["picture"] = c.Picture, ["dim"] = c.Dim, ["overlays"] = new JsonArray([.. Overlays.Codes.Select(o => (JsonNode)o!)]) }.ToJsonString());
-        foreach (var name in Files(c.Pages).Select(f => Path.GetFileName((string)f.In[f.Key]!)).Append(c.Picture ?? "").Where(n => n != "").Distinct())
+        using (var w = new StreamWriter(zip.CreateEntry("deck.json").Open())) w.Write(what.ToJsonString());
+        foreach (var name in media.Where(n => n != "").Distinct())
             if (File.Exists(Path.Combine(Store.Media, name))) zip.CreateEntryFromFile(Path.Combine(Store.Media, name), "media/" + name);
     }
 
-    /// Replaces the deck. The file may come from anybody, so nothing in it is trusted.
-    public static void Load(Stream from, ICollection<string> types)
+    /// The file may come from anybody. pages: finds them in it, null if it is something else. Back come its content and what its pictures and sounds are called here now.
+    public static (JsonNode Deck, Dictionary<string, string> Names) Unpack(Stream from, ICollection<string> types, Func<JsonNode, JsonArray?> pages, string otherwise)
     {
-        var broken = new Exception("Das ist kein gespeichertes Deck.");
+        var broken = new Exception(otherwise);
         JsonNode? deck;
         var files = new Dictionary<string, byte[]>();
         try
@@ -45,16 +45,29 @@ static class Deck
                 return all.ToArray();
             }
             deck = JsonNode.Parse(Read(zip.GetEntry("deck.json"), 20 << 20));
-            if (deck is not JsonObject || deck["s1xdeck"] == null || !Store.ValidPages(deck["pages"])) throw broken;
-            foreach (var name in Files(deck["pages"]!.AsArray()).Select(f => (string)f.In[f.Key]!).Append(Behind(deck)).Where(n => n != "").Distinct())
+            if (deck is not JsonObject || pages(deck)?.DeepClone() is not JsonArray list || !Store.ValidPages(list)) throw broken;
+            foreach (var name in Files(list).Select(f => (string)f.In[f.Key]!).Append(Behind(deck)).Where(n => n != "").Distinct())
                 if (name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && types.Contains(Path.GetExtension(name).ToLowerInvariant()) && zip.GetEntry("media/" + name) is { } e) files[name] = Read(e, 100 << 20);
         }
         catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or InvalidOperationException) { throw broken; }
+        return (deck, files.ToDictionary(f => f.Key, f => Keep(f.Key, f.Value)));
+    }
 
+    public static void Rename(JsonArray pages, Dictionary<string, string> names) { foreach (var (at, key) in Files(pages)) if (names.TryGetValue((string)at[key]!, out var now)) at[key] = now; }
+
+    public static void Save(Stream to)
+    {
+        var c = Store.Cur;
+        Pack(to, new JsonObject { ["s1xdeck"] = 1, ["pages"] = c.Pages.DeepClone(), ["accent"] = c.Accent, ["background"] = c.Background, ["picture"] = c.Picture, ["dim"] = c.Dim, ["overlays"] = new JsonArray([.. Overlays.Codes.Select(o => (JsonNode)o!)]) }, Media(c.Pages).Append(c.Picture ?? ""));
+    }
+
+    /// Replaces the deck.
+    public static void Load(Stream from, ICollection<string> types)
+    {
+        var (deck, names) = Unpack(from, types, d => d["s1xdeck"] != null ? d["pages"] as JsonArray : null, "Das ist kein gespeichertes Deck.");
         using (var f = File.Create(Before + ".tmp")) Save(f);
         var pages = deck["pages"]!.DeepClone().AsArray();
-        var names = files.ToDictionary(f => f.Key, f => Keep(f.Key, f.Value));
-        foreach (var (at, key) in Files(pages)) if (names.TryGetValue((string)at[key]!, out var now)) at[key] = now;
+        Rename(pages, names);
         string? Color(string key) => (deck[key] as JsonValue)?.TryGetValue<string>(out var v) == true && Regex.IsMatch(v, "^#[0-9a-f]{6}$") ? v : null;
         Store.Set(c => c with { Pages = pages, Accent = Color("accent"), Background = Color("background"), Picture = names.GetValueOrDefault(Behind(deck)), Dim = Math.Clamp((deck["dim"] as JsonValue)?.TryGetValue<int>(out var dim) == true ? dim : 55, 0, 90) });
         // Added to those that are here. The same one again, as after bringing a deck back, is not needed twice.

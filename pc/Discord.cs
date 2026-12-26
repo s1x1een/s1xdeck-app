@@ -27,6 +27,7 @@ static class Discord
 
     public static object State { get; private set; } = new { connected = false, hint = "" };
     public static event Action? Changed;
+    public static bool Ready => pipe != null;
 
     /// Called when the user enters the data of the Discord application, or clicks "connect" again.
     public static void Setup(string id, string secret)

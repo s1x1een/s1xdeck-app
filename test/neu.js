@@ -88,9 +88,10 @@ run(async me => {
       await pc.keyboard.press("Escape");
       assert(!await pc.evaluate(() => $("menu").open));
       await phone.evaluate(() => tabMenu({}, pages.findIndex(p => p.name === "Wege")));
-      await phone.waitForSelector("#panel >> text=Seite löschen");
-      await phone.click("#panel >> text=Schließen");
-      ok("Seite in eigenem Fenster: ohne Leiste, nur diese Seite; am Handy wird umbenannt");
+      await phone.waitForSelector("#menu >> text=Seite löschen");
+      assert.equal(await phone.locator("#menu >> text=In eigenem Fenster öffnen").count(), 0, "ein eigenes Fenster gibt es nur am PC");
+      await phone.evaluate(() => $("menu").close());
+      ok("Seite in eigenem Fenster: ohne Leiste, nur diese Seite");
     },
 
     async song() {

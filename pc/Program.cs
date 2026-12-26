@@ -205,9 +205,9 @@ static class Actions
     /// Someone chose a camera with this button. It is on in OBS now. The rest of the button follows: on in Discord, music paused and so on.
     public static Task Camera(string id) => All((Tile(id)?["actions"]?.AsArray() ?? []).SelectMany(a => (string?)a!["type"] switch
     {
-        "cam" or "source" => [],
+        "cam" or "source" or "view" or "dcamdev" => [],
         "vcam" => [On("vcam")],
-        "dcam" => new[] { On("vcam"), On("dcam") }, // Discord gets the picture through the virtual camera of OBS
+        "dcam" => Discord.Ready ? new[] { On("dcam") } : [],
         _ => [a],
     }), "");
     static JsonNode On(string type) => new JsonObject { ["type"] = type, ["mode"] = "on" };
@@ -237,6 +237,8 @@ static class Actions
             case "mic": Mixer.SetMic(Text("mode"), Text("name")); break;
             case "micdev": Mixer.Switch(DataFlow.Capture, Text("name")); await Discord.FollowWindows("input"); break;
             case "outdev": Mixer.Switch(DataFlow.Render, Text("name")); await Discord.FollowWindows("output"); break;
+            case "dcamdev": await Obs.ToDiscord(Text("name")); break;
+            case "view": await Obs.Show(Text("name"), Text("mode")); break;
             case "pc" when Text("name") == "dark": await Dark.Switch(); break;
             case "pc": Pc.Power(Text("name")); break;
             case "dsound" or "dmute" or "ddeaf" or "dcam" or "dshare" or "dleave": await Discord.Run(Text("type"), Text("name"), Text("mode")); break;

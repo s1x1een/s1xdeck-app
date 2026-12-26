@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -87,6 +88,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = prefs(this);
+        turnAsChosen();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
@@ -148,6 +150,11 @@ public class MainActivity extends Activity {
         if (at.getQueryParameter("t") != null) { pcs.used(at.getQueryParameter("t"), at.getHost()); wanted = ""; }
     }
 
+    void turnAsChosen() {
+        String how = prefs.getString("turn", "auto");
+        setRequestedOrientation(how.equals("wide") ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : how.equals("high") ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+    }
+
     int px(int dp) { return Math.round(dp * getResources().getDisplayMetrics().density); }
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("MainActivity", MODE_PRIVATE); }
@@ -200,6 +207,12 @@ public class MainActivity extends Activity {
         public void renamePc(int i, String name) { runOnUiThread(() -> { if (i < pcs.all.size()) pcs.all.get(i).call(name); pcs.save(); }); }
         @JavascriptInterface
         public void addPc() { runOnUiThread(() -> { wanted = NEW; find(); }); }
+
+        /** "wide" or "high" holds the deck that way, "auto" turns with the phone, even if its rotation is locked. */
+        @JavascriptInterface
+        public void turn(String how) { runOnUiThread(() -> { prefs.edit().putString("turn", how).apply(); turnAsChosen(); }); }
+        @JavascriptInterface
+        public String turned() { return prefs.getString("turn", "auto"); }
 
         /** What this phone is called, for the list on the PC. */
         @JavascriptInterface

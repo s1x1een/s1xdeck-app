@@ -1,22 +1,38 @@
-// An OBS that is only made up: one scene, no camera yet. It knows as much of the protocol as s1xdeck uses for cameras.
-const path = require("path"), { wsServer } = require(path.join(path.dirname(require.resolve("playwright-core/package.json", { paths: [require.resolve("playwright")] })), "lib/utilsBundle.js"));
+// An OBS that is only made up. It knows as much of the protocol as s1xdeck uses for cameras, and keeps its scene collection in a file as the real one does.
+const fs = require("fs"), path = require("path"), { data } = require("./env.js"), { wsServer } = require(path.join(path.dirname(require.resolve("playwright-core/package.json", { paths: [require.resolve("playwright")] })), "lib/utilsBundle.js"));
 module.exports = (cameras, port = 4455) => {
-  const me = { inputs: [], vcam: false, asked: [], clients: new Set() }, device = name => `${name}:\\\\?\\usb#22${name.replace(/ /g, "_").toLowerCase()}`;
-  const find = name => me.inputs.find(i => i.name === name), off = { outputActive: false, outputDuration: 0 };
+  const dir = path.join(data, "../obs-studio/basic/scenes"), collection = "s1xdeck Test", file = name => path.join(dir, name.replace(/\W/g, "_") + ".json"), save = (name, more) => fs.writeFileSync(file(name), JSON.stringify({ name, sources: [], ...more }));
+  fs.mkdirSync(dir, { recursive: true });
+  save(collection, { "virtual-camera": { type2: 3 }, keep: "ü 1.50" });
+  // held: cameras another program has open right now
+  const me = { scenes: { Szene: [] }, inputs: [], onAir: "Szene", vcam: false, shows: "", live: false, held: new Set(), collection, collections: [collection], asked: [], clients: new Set() }, device = name => `${name}:\\\\?\\usb#22${name.replace(/ /g, "_").toLowerCase()}`;
+  let id = 6;
+  const input = name => me.inputs.find(i => i.name === name), all = d => me.scenes[d.sceneName], item = d => all(d)?.find(i => i.id === d.sceneItemId), off = { outputActive: false, outputDuration: 0 };
+  const add = (scene, source, on) => { const i = { id: ++id, source, on, transform: { positionX: 0, positionY: 0, rotation: 0, scaleX: 1, scaleY: 1, alignment: 5, boundsType: "OBS_BOUNDS_NONE", boundsAlignment: 0, boundsWidth: 0, boundsHeight: 0, cropLeft: 0, cropRight: 0, cropTop: 0, cropBottom: 0 } }; me.scenes[scene].push(i); return i; };
+  const size = i => { const c = input(i.source), seen = c.kind !== "dshow_input" || c.settings.video_device_id && !me.held.has(c.settings.video_device_id); return seen ? [1280, 720] : [0, 0]; };
+  const load = name => { me.collection = name; if (!me.collections.includes(name)) { me.collections.push(name); save(name); } me.shows = (v => v?.type2 === 1 ? v.scene : "")(JSON.parse(fs.readFileSync(file(name)))["virtual-camera"]); return {}; };
   const answers = {
-    GetSceneList: () => ({ currentProgramSceneName: "Szene", scenes: [{ sceneName: "Szene" }] }),
-    GetSceneItemList: () => ({ sceneItems: me.inputs.map(i => ({ sourceName: i.name, sceneItemId: i.id, sceneItemEnabled: i.on, isGroup: null })) }),
+    GetSceneList: () => ({ currentProgramSceneName: me.onAir, scenes: Object.keys(me.scenes).map(sceneName => ({ sceneName })) }),
+    SetCurrentProgramScene: d => { me.onAir = d.sceneName; return {}; },
+    CreateScene: d => { me.scenes[d.sceneName] = []; return {}; },
+    GetSceneItemList: d => ({ sceneItems: all(d).map((i, n) => ({ sourceName: i.source, sceneItemId: i.id, sceneItemEnabled: i.on, sceneItemIndex: n, isGroup: null })) }),
     GetInputList: () => ({ inputs: me.inputs.map(i => ({ inputName: i.name, unversionedInputKind: i.kind })) }),
     GetInputKindList: () => ({ inputKinds: ["image_source", "browser_source", "dshow_input"] }),
-    GetInputSettings: d => ({ inputSettings: find(d.inputName).settings }),
-    SetInputSettings: d => { Object.assign(find(d.inputName).settings, d.inputSettings); return {}; },
-    CreateInput: d => { const i = { id: me.inputs.length + 7, name: d.inputName, kind: d.inputKind, settings: { ...d.inputSettings }, on: d.sceneItemEnabled }; me.inputs.push(i); return { sceneItemId: i.id }; },
-    RemoveInput: d => { me.inputs = me.inputs.filter(i => i.name !== d.inputName); return {}; },
-    SetSceneItemTransform: d => { me.inputs.find(i => i.id === d.sceneItemId).transform = d.sceneItemTransform; return {}; },
-    SetSceneItemEnabled: d => { me.inputs.find(i => i.id === d.sceneItemId).on = d.sceneItemEnabled; return {}; },
-    GetInputPropertiesListPropertyItems: d => find(d.inputName) && { propertyItems: [...cameras, "OBS Virtual Camera"].map(n => ({ itemName: n, itemValue: device(n) })) },
+    GetInputSettings: d => ({ inputSettings: input(d.inputName).settings }),
+    SetInputSettings: d => { Object.assign(input(d.inputName).settings, d.inputSettings); return {}; },
+    CreateInput: d => { me.inputs.push({ name: d.inputName, kind: d.inputKind, settings: { ...d.inputSettings }, filters: [] }); return { sceneItemId: add(d.sceneName, d.inputName, d.sceneItemEnabled).id }; },
+    RemoveInput: d => { me.inputs = me.inputs.filter(i => i.name !== d.inputName); for (const s in me.scenes) me.scenes[s] = me.scenes[s].filter(i => i.source !== d.inputName); return {}; },
+    CreateSceneItem: d => ({ sceneItemId: add(d.sceneName, d.sourceName, d.sceneItemEnabled).id }),
+    GetSourceFilterList: d => ({ filters: input(d.sourceName).filters }),
+    CreateSourceFilter: d => { input(d.sourceName).filters.push({ filterName: d.filterName, filterKind: d.filterKind, filterSettings: d.filterSettings }); return {}; },
+    GetSceneItemTransform: d => { const i = item(d); if (!i) return; const t = i.transform, [w, h] = size(i), free = t.boundsType === "OBS_BOUNDS_NONE"; return { sceneItemTransform: { ...t, sourceWidth: w, sourceHeight: h, width: free ? w * t.scaleX : t.boundsWidth, height: free ? h * t.scaleY : t.boundsHeight } }; },
+    SetSceneItemTransform: d => { const t = d.sceneItemTransform; if (t.boundsWidth < 1 || "sourceWidth" in t) return; Object.assign(item(d).transform, t); return {}; },
+    SetSceneItemIndex: () => ({}),
+    SetSceneItemEnabled: d => { item(d).on = d.sceneItemEnabled; return {}; },
+    GetInputPropertiesListPropertyItems: d => input(d.inputName) && { propertyItems: [...cameras, "OBS Virtual Camera"].map(n => ({ itemName: n, itemValue: device(n) })) },
     GetVideoSettings: () => ({ baseWidth: 1920, baseHeight: 1080 }),
-    GetStreamStatus: () => off, GetRecordStatus: () => off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; },
+    GetStreamStatus: () => ({ ...off, outputActive: me.live }), GetRecordStatus: () => off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; }, StopVirtualCam: () => { me.vcam = false; return {}; },
+    GetSceneCollectionList: () => ({ currentSceneCollectionName: me.collection, sceneCollections: me.collections }), CreateSceneCollection: d => load(d.sceneCollectionName), SetCurrentSceneCollection: d => load(d.sceneCollectionName),
   };
   const server = new wsServer({ port, host: "127.0.0.1" });
   server.on("connection", c => {
@@ -33,5 +49,8 @@ module.exports = (cameras, port = 4455) => {
       if (/^(Create|Remove|Set|Start)/.test(d.requestType)) say(5, { eventType: "SceneItemEnableStateChanged", eventIntent: 128, eventData: {} });
     });
   });
-  return Object.assign(me, { device, camera: () => find("s1xdeck Kamera"), close: () => new Promise(r => { for (const c of me.clients) c.terminate(); server.close(r); }) });
+  const seen = scene => (me.scenes[scene] ?? []).filter(i => i.on).map(i => i.source);
+  return Object.assign(me, { device, seen, item: (scene, source) => me.scenes[scene]?.find(i => i.source === source), file: () => JSON.parse(fs.readFileSync(file(collection))), event: () => { for (const c of me.clients) c.send(JSON.stringify({ op: 5, d: { eventType: "x", eventData: {} } })); },
+    add: (scene, name, kind, settings, transform) => { me.inputs.push({ name, kind, settings, filters: [] }); Object.assign(add(scene, name, true).transform, transform); },
+    close: () => new Promise(r => { for (const f of fs.readdirSync(dir).filter(f => /^s1xdeck_(Test|_kurz_)/.test(f))) fs.unlinkSync(path.join(dir, f)); for (const c of me.clients) c.terminate(); server.close(r); }) });
 };

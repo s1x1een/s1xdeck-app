@@ -72,7 +72,7 @@ run(async () => {
   step("11 Bildschirmgrößen und iPhone 11 mit Kerbe und Tastatur: nichts ragt über den Rand, alles ohne Scrollen sichtbar");
 
   await phone.click("#edit");
-  await phone.click("text=+ Seite");
+  await phone.click("text=+ Seite"); await phone.click("#menu >> text=Leer anfangen");
   await phone.fill("#panel input", "Test");
   await phone.click("text=Schließen");
   await phone.click(".slot >> nth=0");
@@ -104,8 +104,9 @@ run(async () => {
   await shot(pc, "pc-deck");
 
   // A photo as the icon: made small, fills the button or sits above the label.
+  const settings = "#bar [aria-label='Knopf bearbeiten']"; // the first tap on a phone brings the bar
   await phone.click("#edit");
-  await phone.click(".tile");
+  await phone.click(".tile"); await phone.click(settings);
   const photo = Buffer.from(await phone.evaluate(async () => {
     const c = Object.assign(document.createElement("canvas"), { width: 3000, height: 2000 }), g = c.getContext("2d");
     g.fillStyle = "#246"; g.fillRect(0, 0, 3000, 2000); g.fillStyle = "#fc3"; g.beginPath(); g.arc(1500, 1000, 800, 0, 7); g.fill();
@@ -155,7 +156,7 @@ run(async () => {
   assert.equal(new Set(await phone.locator(".tile").evaluateAll(l => l.map(t => t.style.gridArea.split("/ span")[0]))).size, count, "kein Knopf überlappt");
   await phone.click("text=Schließen");
   await shot(phone, "handy-3000-bearbeiten");
-  await phone.click(".tile >> nth=0");
+  await phone.click(".tile >> nth=0"); await phone.click(settings);
   const key = await ms(() => phone.fill("#panel input[maxlength='60']", "Erster"));
   await phone.click("text=Schließen");
   await phone.click("#edit");
@@ -229,7 +230,7 @@ run(async () => {
   await phone.tap('.tile >> text="K1"');
   await swipe("K1", (await box(".tile >> nth=1")).x - (await box(".tile >> nth=0")).x, 0);
   assert.notEqual(await spots(), start, "der ausgewählte Knopf lässt sich ziehen");
-  await phone.click("#panel >> text=Schließen");
+  await phone.click(settings); await phone.click("#panel >> text=Schließen");
   const once = await spots();
   await swipe("K1", (await box(".tile >> nth=0")).x - (await box(".tile >> nth=1")).x, 0);
   assert.notEqual(await spots(), once, "auch nachdem das Feld geschlossen ist");
@@ -240,7 +241,7 @@ run(async () => {
   step("Bearbeiten: Wischen scrollt, der ausgewählte Knopf lässt sich ziehen, ohne Scrollen jeder");
 
   // The keyboard covers the lower half: the field being typed in moves above it.
-  await phone.tap('.tile >> text="K2"');
+  await phone.tap('.tile >> text="K2"'); await phone.click(settings);
   const hidden = await phone.evaluate(() => [...document.querySelectorAll("#scroll input:not([type=file], [type=checkbox], [type=color]), #scroll textarea")].filter(e => {
     e.scrollIntoView({ block: "end" });
     e.focus({ preventScroll: true });
