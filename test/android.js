@@ -37,6 +37,8 @@ const screen = () => [...sh("uiautomator dump /data/local/tmp/ui.xml >/dev/null 
 const at = text => screen().find(n => text instanceof RegExp ? text.test(n[0]) : n[0] === text);
 const shows = (text, ms) => until(() => at(text), "zu sehen: " + text, ms);
 const tap = async text => { await shows(text); const [, x, y] = at(text); sh(`input tap ${x} ${y}`); };
+// This emulator paints about one picture a second and loses a tap now and then.
+const leads = async (text, to) => { for (let i = 0; ; i++) { await tap(text); try { return await shows(to, 12000); } catch (e) { if (i > 3) throw e; } } };
 const hold = async text => { await shows(text); const [, x, y] = at(text); sh(`input swipe ${x} ${y} ${x} ${y} 900`); };
 const shot = name => { if (shots) try { fs.writeFileSync(path.join(shots, name + ".png"), adb("exec-out", "screencap", "-p")); } catch (e) { console.log("  kein Bild:", name, e.message.split("\n")[1]); execFileSync("adb", ["wait-for-device"], { timeout: 60000 }); } }; // emulators drop out now and then
 const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh("am force-stop de.s1x.deck");
@@ -107,8 +109,8 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   start();
   await until(() => desk.phones.size === 1, "wieder da");
   await wait(1500);
-  await tap(/^(Einstellungen|Settings)$/);
-  await tap("Handys und Geräte");
+  await leads(/^(Einstellungen|Settings)$/, "Handys und Geräte");
+  await leads("Handys und Geräte", "SCHREIBTISCH");
   await shows("SCHREIBTISCH");
   shot("app-pcs");
   for (let i = 0; i < 6 && !at("+ Weiteren PC verbinden"); i++) { const [w, h] = /(\d+)x(\d+)/.exec(sh("wm size")).slice(1).map(Number); sh(`input swipe ${w / 2} ${h * .7} ${w / 2} ${h * .4} 300`); };
@@ -123,8 +125,8 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   // ---- the list ----
   await wait(1500);
   desk.said = [];
-  await tap(/^(Einstellungen|Settings)$/);
-  await tap("Handys und Geräte");
+  await leads(/^(Einstellungen|Settings)$/, "Handys und Geräte");
+  await leads("Handys und Geräte", "SCHREIBTISCH");
   await shows("LAPTOP"); await shows("SCHREIBTISCH");
   shot("app-zwei-pcs");
   await tap("Verbinden");

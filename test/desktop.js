@@ -186,8 +186,11 @@ const served = [], pages = {
       const chat = await b.newPage();
       await chat.setContent('<div contenteditable style="font-size:40px;height:200px"></div>');
       await chat.evaluate(() => { window.seen = []; const d = document.querySelector("div"); d.focus(); d.addEventListener("input", () => seen.push(d.textContent)); });
-      await chat.bringToFront(); await chat.click("div");
-      ps("Set-Clipboard 'vorher kopiert'");
+      ps("Set-Clipboard 'vorher kopiert'; (New-Object -ComObject Shell.Application).MinimizeAll()");
+      const front = async (page, state) => { const c = await page.context().newCDPSession(page), { windowId } = await c.send("Browser.getWindowForTarget"); await c.send("Browser.setWindowBounds", { windowId, bounds: { windowState: state } }); await wait(700); };
+      await front(chat, "normal"); await front(chat, "fullscreen");
+      ps("[W.M]::SetCursorPos(300, 100); [W.M]::mouse_event(2, 0, 0, 0, 0); [W.M]::mouse_event(4, 0, 0, 0, 0)"); // keys go to the window in front, so a real click
+      await until(() => chat.evaluate(() => document.hasFocus()), "Testfenster vorne");
       const pages = structuredClone(config().Pages), heart = structuredClone(pages);
       heart[0].tiles.push({ id: "herz", x: 0, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "❤️" }] }, { id: "lachen", x: 1, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "text", text: "😂" }] }, { id: "nacht", x: 2, y: 50, w: 1, h: 1, label: "", icon: "", color: "", widget: "", actions: [{ type: "pc", name: "dark" }] });
       me.send({ t: "save", pages: heart });

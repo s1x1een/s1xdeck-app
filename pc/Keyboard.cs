@@ -46,15 +46,15 @@ static class Keyboard
     public static async Task Type(string text)
     {
         await busy.WaitAsync();
-        try { if (Joined().IsMatch(text)) await Paste(text); else Send(Letters(text)); } finally { busy.Release(); }
+        try { if (!Joined().IsMatch(text) || !await Paste(text)) Send(Letters(text)); } finally { busy.Release(); }
         Check();
     }
 
     /// Emojis made of several signs, such as ❤️, families, flags and skin colors. Typed one after the other, WhatsApp takes the first for the emoji and shows the rest as a gap.
     static Regex Joined() => new(@"[\uFE0F\u200D\u20E3]|\uD83C[\uDDE6-\uDDFF\uDFFB-\uDFFF]");
 
-    /// All at once with Ctrl+V. What was copied before is there again afterwards.
-    static async Task Paste(string text)
+    /// All at once with Ctrl+V. What was copied before is there again afterwards. False: another program holds the clipboard right now.
+    static async Task<bool> Paste(string text)
     {
         var ready = new TaskCompletionSource();
         var pasted = new TaskCompletionSource();
@@ -83,7 +83,7 @@ static class Keyboard
         hand.Start();
         try
         {
-            await ready.Task;
+            try { await ready.Task; } catch (Exception) { return false; }
             Send([KeyInput((ushort)Keys.ControlKey, 0), KeyInput((ushort)Keys.V, 0)]);
             await Task.Delay(30);
             Send([KeyInput((ushort)Keys.V, Up), KeyInput((ushort)Keys.ControlKey, Up)]);
@@ -91,6 +91,7 @@ static class Keyboard
         }
         finally { pasted.SetResult(); }
         await Task.Run(() => hand.Join(1000));
+        return true;
     }
 
     /// Windows swallows keys for a program with more rights, without telling. Then nobody hears them, not even Medal.

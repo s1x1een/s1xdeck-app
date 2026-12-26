@@ -42,7 +42,7 @@ run(async () => {
   const press = async (id, ms = 600) => { phone.send({ t: "press", id }); await wait(ms); };
 
   // ---- keys and OBS ----
-  sh("W=$(xdotool search --name Testfenster); xdotool windowraise $W; xdotool mousemove --window $W 200 100 click 1 key ctrl+a key BackSpace");
+  sh("W=$(xdotool search --name Testfenster); xdotool windowraise $W windowfocus $W; xdotool mousemove --window $W 200 100 click 1 key ctrl+a key BackSpace");
   await wait(500);
   fs.writeFileSync(log, "");
   const visible = async () => [(await obs("GetSceneItemEnabled", { sceneName: "Spiel", sceneItemId: 1 })).sceneItemEnabled, (await obs("GetSceneItemEnabled", { sceneName: "Pause", sceneItemId: 1 })).sceneItemEnabled];
@@ -161,7 +161,7 @@ run(async () => {
   }
   ok("Mit Windows starten an und aus");
 
-  sh("W=$(xdotool search --name Testfenster); xdotool windowraise $W; xdotool mousemove --window $W 200 100 click 1"); // OBS showed a message that it cannot go live, and took the focus
+  sh("W=$(xdotool search --name Testfenster); xdotool windowraise $W windowfocus $W; xdotool mousemove --window $W 200 100 click 1"); // OBS showed a message that it cannot go live, and took the focus
   phone.toasts = [];
   await press("badkey");
   await press("dead");
