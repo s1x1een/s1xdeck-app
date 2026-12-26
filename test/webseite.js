@@ -74,6 +74,10 @@ async function serve() {
     if (name === "Handy") for (const width of [320, 360, 393]) { await p.setViewportSize({ width, height: 720 }); const h = (await p.locator(".leiste").boundingBox()).height; assert(h < 125, `zwei Zeilen bei ${width}: ${h}`); }
     if (process.env.BILDER) { await p.locator(".film").scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await p.locator(".film").screenshot({ path: `${process.env.BILDER}/film-${name}.png` }); }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "nichts ragt heraus");
+    // Every version stands there, and every picture exists.
+    const versions = JSON.parse(fs.readFileSync(path.join(__dirname, "../site/versionen.json"))).map(v => v.version); await p.waitForSelector("#versions article", { state: "attached" });
+    assert.deepEqual((await p.locator("#versions article h3").allTextContents()).filter(v => versions.includes(v)), versions);
+    assert.deepEqual(await p.evaluate(async () => { const bad = []; for (const src of new Set([...document.images].map(i => i.src))) if (!(await fetch(src)).ok) bad.push(src); return bad; }), [], "alle Bilder da");
     assert.deepEqual(errors, []);
     ok(`${name}: Video spielt, springt, in beiden Sprachen; beim Wechseln hört das andere auf`);
   }

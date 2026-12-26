@@ -79,7 +79,7 @@ addEventListener("DOMContentLoaded", async () => {
     const stand = Math.sign(zahl(e.version) - zahl(v.version)), tag = new Date(e.date + "T12:00:00");
     const [de, en] = stand > 0 ? ["Vorschau, kommt als Nächstes", "Preview, coming next"] : stand ? ["de", "en-GB"].map(l => tag.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) : ["Aktuell zum Laden", "Current download"];
     const neu = ["de", "en"].map(l => { const u = make("ul", {}, ...e[l].map(t => make("li", { textContent: t }))); u.lang = l; return u; });
-    return make("article", { className: stand > 0 ? "vorschau" : stand ? "" : "aktuell" }, make("div", {}, make("h3", { textContent: e.version }), ...zwei("p", { className: "klein" }, de, en)), make("div", {}, ...neu, ...e.bilder ? [make("div", { className: "bilder" }, ...e.bilder.flatMap(n => bild(n, ...titel[n])))] : []));
+    return make("article", { className: stand > 0 ? "vorschau" : stand ? "" : "aktuell" }, make("div", {}, make("h3", { textContent: e.version }), ...zwei("p", { className: "klein" }, de, en)), make("div", {}, ...neu, ...e.bilder ? [make("div", { className: "bilder" }, ...e.bilder.flatMap(n => bild(n, ...titel[n] ?? bilder.find(b => b[0] === n).slice(1))))] : []));
   }));
   dispatchEvent(new Event("inhalt"));
 });
