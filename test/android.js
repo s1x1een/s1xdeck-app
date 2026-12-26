@@ -109,8 +109,8 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   start();
   await until(() => desk.phones.size === 1, "wieder da");
   await wait(1500);
-  await leads(/^(Einstellungen|Settings)$/, "Handys und Geräte");
-  await leads("Handys und Geräte", "SCHREIBTISCH");
+  await leads(/^(Einstellungen|Settings)$/, /^Handys und Geräte/);
+  await leads(/^Handys und Geräte/, "SCHREIBTISCH");
   await shows("SCHREIBTISCH");
   shot("app-pcs");
   for (let i = 0; i < 6 && !at("+ Weiteren PC verbinden"); i++) { const [w, h] = /(\d+)x(\d+)/.exec(sh("wm size")).slice(1).map(Number); sh(`input swipe ${w / 2} ${h * .7} ${w / 2} ${h * .4} 300`); };
@@ -125,8 +125,8 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   // ---- the list ----
   await wait(1500);
   desk.said = [];
-  await leads(/^(Einstellungen|Settings)$/, "Handys und Geräte");
-  await leads("Handys und Geräte", "SCHREIBTISCH");
+  await leads(/^(Einstellungen|Settings)$/, /^Handys und Geräte/);
+  await leads(/^Handys und Geräte/, "SCHREIBTISCH");
   await shows("LAPTOP"); await shows("SCHREIBTISCH");
   shot("app-zwei-pcs");
   await tap("Verbinden");
