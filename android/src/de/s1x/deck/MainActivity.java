@@ -142,6 +142,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() { super.onStop(); visible = false; closeScanner(); }
 
+    /** Notes which PC this page is from. After pairing the page moves to /?t=<token>. */
+    void arrived(String url) {
+        Uri at = Uri.parse(url);
+        if (at.getQueryParameter("t") != null) { pcs.used(at.getQueryParameter("t"), at.getHost()); wanted = ""; }
+    }
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("MainActivity", MODE_PRIVATE); }
 
     /** The language chosen in s1xdeck, before that the one of the phone. */
@@ -171,7 +177,13 @@ public class MainActivity extends Activity {
 
         /** The PC says what it is called. A name the user gave stays. */
         @JavascriptInterface
-        public void pc(String name) { runOnUiThread(() -> { Pcs.Pc now = pcs.now(); if (now != null && !now.own) { now.name = name; pcs.save(); } }); }
+        public void pc(String name) {
+            runOnUiThread(() -> {
+                arrived(web.getUrl()); // the pictures of the page are still loading, so onPageFinished comes later
+                Pcs.Pc now = pcs.now();
+                if (now != null && !now.own) { now.name = name; pcs.save(); }
+            });
+        }
 
         // The list for the settings in the deck. Never hands out a token.
         @JavascriptInterface
@@ -466,9 +478,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView v, String url) {
             if (failed) return;
-            // After pairing the page moves to /?t=<token>.
-            Uri at = Uri.parse(url);
-            if (at.getQueryParameter("t") != null) { pcs.used(at.getQueryParameter("t"), at.getHost()); wanted = ""; }
+            arrived(url);
             searching.setVisibility(View.GONE);
         }
 
