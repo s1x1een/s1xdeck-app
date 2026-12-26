@@ -148,6 +148,8 @@ public class MainActivity extends Activity {
         if (at.getQueryParameter("t") != null) { pcs.used(at.getQueryParameter("t"), at.getHost()); wanted = ""; }
     }
 
+    int px(int dp) { return Math.round(dp * getResources().getDisplayMetrics().density); }
+
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("MainActivity", MODE_PRIVATE); }
 
     /** The language chosen in s1xdeck, before that the one of the phone. */
@@ -216,7 +218,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setBackgroundResource(R.drawable.glass);
-        int dp = Math.round(getResources().getDisplayMetrics().density), pad = 24 * dp;
+        int pad = px(24);
         box.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
         title.setText(text("Suche deinen PC …", "Looking for your PC …"));
@@ -228,9 +230,9 @@ public class MainActivity extends Activity {
         hint.setPadding(0, pad / 2, 0, pad);
         Button manual = key(text("Adresse von Hand eingeben", "Enter the address by hand"), v -> askAddress());
         LinearLayout ways = new LinearLayout(this);
-        ways.addView(wlan = key(text("WLAN", "Wi-Fi"), v -> choose(false)), new LinearLayout.LayoutParams(0, 50 * dp, 1));
-        ways.addView(new View(this), new LinearLayout.LayoutParams(8 * dp, 0));
-        ways.addView(usb = key(text("USB-Kabel", "USB cable"), v -> choose(true)), new LinearLayout.LayoutParams(0, 50 * dp, 1));
+        ways.addView(wlan = key(text("WLAN", "Wi-Fi"), v -> choose(false)), new LinearLayout.LayoutParams(0, px(50), 1));
+        ways.addView(new View(this), new LinearLayout.LayoutParams(px(8), 0));
+        ways.addView(usb = key(text("USB-Kabel", "USB cable"), v -> choose(true)), new LinearLayout.LayoutParams(0, px(50), 1));
         developer = key(text("Entwicklermodus einschalten", "Turn on developer mode"), v -> openDeveloper());
         Button scan = key(text("QR-Code scannen", "Scan QR code"), v -> openScanner());
         scan.setBackgroundResource(R.drawable.key_on);
@@ -241,15 +243,15 @@ public class MainActivity extends Activity {
         box.addView(known, new LinearLayout.LayoutParams(-1, -2));
         box.addView(ways, new LinearLayout.LayoutParams(-1, -2));
         for (Button b : new Button[] { developer, scan, manual }) {
-            LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(-1, 50 * dp);
-            below.topMargin = 8 * dp;
+            LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(-1, px(50));
+            below.topMargin = px(8);
             box.addView(b, below);
         }
         // Centered, at most 400dp wide, and it scrolls where the screen is too low.
         int narrow = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels); // also fits after turning
         FrameLayout middle = new FrameLayout(this);
-        middle.setPadding(16 * dp, 16 * dp, 16 * dp, 16 * dp);
-        middle.addView(box, new FrameLayout.LayoutParams(Math.min(400 * dp, narrow - 32 * dp), -2, Gravity.CENTER));
+        middle.setPadding(px(16), px(16), px(16), px(16));
+        middle.addView(box, new FrameLayout.LayoutParams(Math.min(px(400), narrow - px(32)), -2, Gravity.CENTER));
         ScrollView all = new ScrollView(this);
         all.setFillViewport(true);
         all.setBackgroundResource(R.drawable.bg);
@@ -271,7 +273,6 @@ public class MainActivity extends Activity {
     /** One line for each PC: tap to connect, hold to name or delete it. */
     void showKnown() {
         known.removeAllViews();
-        int dp = Math.round(getResources().getDisplayMetrics().density);
         for (Pcs.Pc pc : pcs.all) {
             boolean now = wanted.equals(pc.token);
             Button b = key(pc.name, v -> use(pc));
@@ -284,8 +285,8 @@ public class MainActivity extends Activity {
                 }).show();
                 return true;
             });
-            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, 54 * dp);
-            place.bottomMargin = 8 * dp;
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, px(54));
+            place.bottomMargin = px(8);
             known.addView(b, place);
         }
     }
@@ -302,7 +303,7 @@ public class MainActivity extends Activity {
 
     void ask(String title, String message, EditText input, String yes, Runnable done) {
         FrameLayout box = new FrameLayout(this);
-        int side = (int) (20 * getResources().getDisplayMetrics().density);
+        int side = px(20);
         box.setPadding(side, 0, side, 0);
         box.addView(input);
         new AlertDialog.Builder(this).setTitle(title).setMessage(message).setView(box).setNegativeButton(text("Abbrechen", "Cancel"), null).setPositiveButton(yes, (d, w) -> done.run()).show();

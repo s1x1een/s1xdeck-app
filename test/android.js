@@ -41,10 +41,12 @@ function serve(name, port, host, code) {
 const screen = () => [...sh("uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; cat /data/local/tmp/ui.xml").matchAll(/<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].map(m => [m[1] || m[2], (+m[3] + +m[5]) / 2, (+m[4] + +m[6]) / 2]).filter(n => n[0]);
 const at = text => screen().find(n => text instanceof RegExp ? text.test(n[0]) : n[0].toLowerCase() === text.toLowerCase()); // some Androids write the buttons of a dialog in capitals
 const shows = (text, ms) => until(() => at(text), "zu sehen: " + text, ms);
-const tap = async text => { await shows(text); const [, x, y] = at(text); sh(`input tap ${x} ${y}`); };
+/** Where it is. A second look may come up empty, so there is only one. */
+const find = async text => { let n; await until(() => n = at(text), "zu sehen: " + text); return n; };
+const tap = async text => { const [, x, y] = await find(text); sh(`input tap ${x} ${y}`); };
 // This emulator paints about one picture a second and loses a tap now and then.
 const leads = async (text, to) => { for (let i = 0; ; i++) { await tap(text); try { return await shows(to, 12000); } catch (e) { if (i > 3) throw e; } } };
-const hold = async text => { await shows(text); const [, x, y] = at(text); sh(`input swipe ${x} ${y} ${x} ${y} 900`); };
+const hold = async text => { const [, x, y] = await find(text); sh(`input swipe ${x} ${y} ${x} ${y} 900`); };
 const shot = name => { if (shots) try { fs.writeFileSync(path.join(shots, name + ".png"), adb("exec-out", "screencap", "-p")); } catch (e) { console.log("  kein Bild:", name, e.message.split("\n")[1]); execFileSync("adb", ["wait-for-device"], { timeout: 60000 }); } }; // emulators drop out now and then
 const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh("am force-stop de.s1x.deck");
 
@@ -176,7 +178,8 @@ if (!isMainThread) serve(...workerData); else (async () => {
   const before = wide();
   adb("emu", "rotate");
   await until(() => wide() !== before, "dreht sich");
-  await wait(1500);
+  await shows("Medal-Clip");
+  await wait(4000); // it paints slowly
   shot("app-quer");
   assert.equal(desk.phones.size, 1, "bleibt verbunden");
   ok("Querformat: dreht sich mit dem Handy, auch bei gesperrter Drehung");
