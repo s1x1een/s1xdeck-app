@@ -1,0 +1,10 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'
+/version.json
+  Cache-Control: no-cache
+/s1xdeck.apk
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: no-cache

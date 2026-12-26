@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+# The signing key of the app. Android only installs updates signed with it, so back it up somewhere private.
+*.keystore
+site/out/
+site/.wrangler/
+android/lib/

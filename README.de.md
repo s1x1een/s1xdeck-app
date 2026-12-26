@@ -1,0 +1,45 @@
+# s1xdeck
+
+Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Windows-PC, das Handy zeigt die Knöpfe: Android mit einer App, iPhone und iPad in Safari.
+
+**[Herunterladen auf s1xdeck.pages.dev](https://s1xdeck.pages.dev/?lang=de)** · [Discord](https://discord.gg/b2mmFze74r) · [English](README.md)
+
+![s1xdeck am PC](site/public/bilder/de-pc.webp)
+
+## Was geht
+
+- **Live mit OBS:** ein Knopf startet Stream und Aufnahme und stoppt deine Sounds, ein anderer beendet beides. Alle Szenen als Liste oder je ein Knopf, Kameras und Mikros wechseln. Dein Stream-Schlüssel bleibt in OBS, s1xdeck braucht ihn nie.
+- **Ein Live-Chat** aus Twitch, YouTube und TikTok, am Handy, in einem eigenen Fenster und als durchsichtiges Overlay für den Stream. Rechtsklick auf eine Person: nur ihre Nachrichten zeigen, oder bannen und Timeout in der Ansicht der Plattform.
+- **Musik:** Spotify im Stream als Overlay mit Cover, Lied, Künstler und Restzeit. Songtext auf deinem Bildschirm, auch über dem Spiel: Zeile für Zeile, als Karaoke oder als einzelne Wörter über den ganzen Bildschirm, in sieben Stilen.
+- **Eigene Overlays:** Songtext, Zahlen und Lied unter einem Namen speichern, zum Beispiel eins je Spiel. Mit einem Tipp laden, als Code oder Datei weitergeben. Beim Verschieben hilft ein Raster.
+- **Discord:** Mikro, Ton, Kamera, Bildschirm teilen, auflegen, Soundboard.
+- **Mischpult:** ein Regler für den PC, das Mikro und jedes Programm, das gerade Ton macht. Die Kanäle von OBS stehen darunter. Alle Mikros auf einmal stumm, Mikro und Ausgabe aus einer Liste wählen.
+- **Claude Code:** deine Chats am Handy lesen und schreiben, sehen was Claude gerade macht, erlauben oder ablehnen. Das Limit deines Abos im Blick.
+- **So viele Knöpfe, wie du willst**, in jeder Größe, mit eigenen Bildern und mehreren Aktionen. Auch über Tasten am PC, zum Beispiel den Nummernblock. Einmal Rechtsklick wählt schnell aus, zweimal bearbeitet.
+- **Mehrere Handys**, jedes mit eigenem Dashboard. Android geht auch am Kabel ohne WLAN, so viele Handys, wie du Anschlüsse hast. Die App merkt sich mehrere PCs. Dein Deck als Datei speichern und auf einem anderen PC laden.
+- **In der Windows-Taskleiste und über dem Spiel:** verbundene Handys, Temperatur, Auslastung, Lautstärke. Rechtsklick darauf für alles Wichtige, ohne ein Fenster zu öffnen.
+- **Weihnachts-Edition** von Dezember bis Februar: Schnee, Lichterkette und Mützen überall. In den Einstellungen ausschaltbar.
+- Deutsch und Englisch, eigene Farben. Neue Versionen melden sich und installieren sich mit einem Klick.
+
+## Was nicht geht
+
+- In Discord eine andere Kamera wählen: Das lässt Discord nicht zu. Nimm dort „OBS Virtual Camera“ und wechsle die Szene.
+- YouTube und TikTok ohne ihre Webseite lesen: Du meldest dich einmal in einem Browserfenster an deinem PC an, und s1xdeck liest den Chat, der dort steht. Ändert sich die Seite, kann das bis zur nächsten Version ausfallen.
+- Über das Internet benutzen. PC und Handy müssen im selben WLAN oder per USB verbunden sein. Die Verbindung ist nicht verschlüsselt (http), also nur im eigenen Netz benutzen.
+
+## Datenschutz
+
+Kein Konto, keine Werbung, kein Tracking. Das Programm spricht mit deinem Handy, mit den Diensten, die du verbindest (OBS, Discord, deine Chat-Plattformen, Claude Code), schickt mit eingeschaltetem Songtext Titel und Künstler an [lrclib.net](https://lrclib.net), und fragt einmal pro Minute s1xdeck.pages.dev nach einer neuen Version. Der QR-Code zum Verbinden führt über s1xdeck.pages.dev, damit die App aufgeht. Adresse und Code stehen hinter dem #, das schicken Browser nie mit. Einstellungen bleiben in `%APPDATA%\s1xdeck`, die Anmeldungen für den Chat in einem eigenen Browser-Profil auf deinem PC.
+
+Windows zeigt beim ersten Start eine Warnung, weil das Programm keine bezahlte Signatur hat: **Weitere Informationen → Trotzdem ausführen**. Was das Programm macht, steht hier im Code.
+
+## Wenn etwas nicht geht
+
+- **Medal speichert keinen Clip:** In Medal unter Einstellungen → Hotkeys muss dieselbe Taste stehen wie beim Knopf (F8), und Medal muss dein Spiel gerade aufnehmen.
+- **Handy findet den PC nicht:** s1xdeck in der Windows-Firewall erlauben und das WLAN in Windows auf „Privates Netzwerk“ stellen.
+- **Tasten kommen in einem Spiel nicht an:** Läuft das Spiel als Administrator, muss s1xdeck das auch: beenden, dann Rechtsklick → **Als Administrator ausführen**.
+- **iPhone-Symbol öffnet nichts mehr:** Der Router hat dem PC eine neue Adresse gegeben. QR-Code neu scannen und das Symbol neu anlegen. Dauerhaft hilft im Router „immer die gleiche IPv4-Adresse zuweisen“.
+
+## Lizenz
+
+Der Code ist zum Lesen da. Das fertige Programm darfst du kostenlos benutzen, den Code aber nicht kopieren, ändern oder weitergeben. Siehe [LICENSE](LICENSE).

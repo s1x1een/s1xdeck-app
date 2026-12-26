@@ -1,0 +1,2 @@
+<!-- The notification folded up: symbols with their numbers in one row. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/all" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical"/>

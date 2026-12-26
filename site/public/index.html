@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--KOPF-->
+<link rel="icon" href="/logo.png">
+<link rel="preload" href="/schrift.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/wege.js"></script>
+<script src="/seite.js"></script>
+</head>
+<body>
+<header>
+  <a class="marke" href="#top"><img src="/logo.png" width="40" height="40" alt=""> s1xdeck</a>
+  <nav>
+    <a href="#download"><span lang="de">Laden</span><span lang="en">Download</span></a>
+    <a href="#features"><span lang="de">Was geht</span><span lang="en">What works</span></a>
+    <a href="#versions"><span lang="de">Versionen</span><span lang="en">Versions</span></a>
+    <a href="#safety"><span lang="de">Sicherheit</span><span lang="en">Safety</span></a>
+    <a href="#channels"><span lang="de">Kanäle</span><span lang="en">Channels</span></a>
+    <a href="https://discord.gg/b2mmFze74r" rel="noopener">Discord</a>
+    <a href="https://github.com/jamiethesen26-ctrl/s1xdeck-app" rel="noopener">GitHub</a>
+  </nav>
+  <button class="flocke" aria-label="Winter an oder aus / Winter on or off" title="Winter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3.500 11l3.400-.9-.9-3.400M20.500 13l-3.400.9.9 3.400M20.500 11l-3.400-.9.9-3.400M3.500 13l3.400.9-.9 3.400"/></svg></button>
+  <div class="sprache" role="group" aria-label="Sprache / Language">
+    <button data-lang="de" aria-label="Deutsch"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 0h30v20H0z"/><path fill="#d00" d="M0 6.7h30V20H0z"/><path fill="#ffce00" d="M0 13.3h30V20H0z"/></svg></button>
+    <button data-lang="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="m0 0 60 40m0-40L0 40"/><path stroke="#c8102e" stroke-width="3" d="m0 0 60 40m0-40L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+<section class="start">
+  <h1><span lang="de">Dein Handy ist jetzt <em>dein Stream Deck.</em></span><span lang="en">Your phone is now <em>your stream deck.</em></span></h1>
+  <div class="text">
+    <p class="gross" lang="de">Live gehen, Kamera, Mikro, Discord, Sounds und Clips mit einem Tippen. So viele Knöpfe, wie du willst, in jeder Größe. Kostenlos, ohne Konto.</p>
+    <p class="gross" lang="en">Go live, camera, mic, Discord, sounds and clips with one tap. As many buttons as you like, in any size. Free, no account.</p>
+    <p class="knoepfe">
+      <a class="haupt" id="mein" href="/s1xdeck-Setup.exe"><span lang="de">Für Windows laden</span><span lang="en">Download for Windows</span></a>
+      <a class="neben" href="#download"><span lang="de">Alle Geräte</span><span lang="en">All devices</span></a>
+    </p>
+    <p class="klein"><span class="version"></span></p>
+    <button class="schneemann" aria-label="Schneemann / Snowman">
+      <span class="blase" role="status" hidden></span>
+      <svg viewBox="0 0 150 170" aria-hidden="true">
+        <ellipse cx="72" cy="161" rx="60" ry="8" fill="#0007"/>
+        <circle cx="72" cy="122" r="41" fill="#fff"/><path fill="#cfe0f2" d="M33 134a41 41 0 0 0 78 0c-22 17-56 17-78 0z"/>
+        <path stroke="#6b4226" stroke-width="5" stroke-linecap="round" fill="none" d="M38 104 16 88m8 6-1-11M106 104l19-17"/>
+        <g class="kopf"><circle cx="72" cy="64" r="28" fill="#fff"/><path fill="#cfe0f2" d="M46 73a28 28 0 0 0 52 0c-15 11-37 11-52 0z"/>
+          <circle cx="63" cy="59" r="3.400" fill="#16161a"/><circle cx="82" cy="59" r="3.400" fill="#16161a"/><path fill="#ff8a1f" d="M72 65l24 5-23 4z"/><path stroke="#16161a" stroke-width="2.600" stroke-linecap="round" fill="none" d="M61 78q9 6 18 2"/>
+          <path fill="#d3152f" d="M46 40C50 18 66 8 82 10c12 2 19 12 21 26-6-6-11-9-16-9 4 6 6 11 7 15z"/><path fill="#a50f24" d="M87 27c4 6 6 11 7 15H82c0-8-2-15-6-20 4 1 8 3 11 5z"/><rect x="39" y="37" width="62" height="13" rx="6.500" fill="#fff"/><circle cx="104" cy="38" r="8" fill="#fff"/></g>
+        <path fill="var(--rot)" d="M48 88q24 14 48 0l3 9q-27 15-54 0zM84 97l13-2 5 27-13 2z"/>
+        <circle cx="72" cy="116" r="3" fill="#16161a"/><circle cx="72" cy="131" r="3" fill="#16161a"/>
+        <g transform="rotate(14 130 74)"><rect x="118" y="52" width="26" height="42" rx="5" fill="#17171b" stroke="#fff" stroke-opacity=".5"/><g fill="#3a3a42"><rect x="122" y="58" width="8" height="8" rx="2" fill="#ff3b52"/><rect x="132" y="58" width="8" height="8" rx="2"/><rect x="122" y="68" width="8" height="8" rx="2"/><rect x="132" y="68" width="8" height="8" rx="2"/><rect x="122" y="78" width="8" height="8" rx="2"/><rect x="132" y="78" width="8" height="8" rx="2" fill="#3ddc84"/></g></g>
+      </svg>
+    </button>
+  </div>
+  <figure class="geraetebild">
+    <img class="fenster" lang="de" src="/bilder/de-pc.webp" width="1180" height="760" alt="s1xdeck am PC mit offenen Einstellungen"><img class="fenster" lang="en" src="/bilder/en-pc.webp" width="1180" height="760" alt="s1xdeck on the PC with the settings open">
+    <img class="handy" lang="de" src="/bilder/de-live.webp" width="400" height="800" alt="s1xdeck am Handy, Seite zum Livegehen"><img class="handy" lang="en" src="/bilder/en-live.webp" width="400" height="800" alt="s1xdeck on the phone, page for going live">
+  </figure>
+</section>
+
+<section class="probier" id="try">
+  <div>
+    <h2><span lang="de">Diese Seite hat auch ein Deck</span><span lang="en">This page has a deck too</span></h2>
+    <p lang="de">Drück mal drauf. So fühlt sich s1xdeck an, nur dass es bei dir OBS, Discord und dein Mikro steuert.</p>
+    <p lang="en">Go on, press something. This is what s1xdeck feels like, except that yours controls OBS, Discord and your mic.</p>
+  </div>
+  <div class="deck">
+    <button data-tut="sturm"><i>❄️</i><span lang="de">Schneesturm</span><span lang="en">Blizzard</span></button>
+    <button data-tut="santa"><i>🎅</i><span lang="de">Weihnachtsmann</span><span lang="en">Santa</span></button>
+    <button data-tut="glocken"><i>🔔</i><span lang="de">Jingle Bells</span><span lang="en">Jingle Bells</span></button>
+    <button data-tut="party"><i>🪩</i><span lang="de">Lichter-Party</span><span lang="en">Light party</span></button>
+    <button data-tut="farbe"><i>🎨</i><span lang="de">Farbe</span><span lang="en">Color</span></button>
+    <button data-tut="sprache"><i>💬</i><span lang="de">English</span><span lang="en">Deutsch</span></button>
+    <button data-tut="winter"><i>⛄</i><span lang="de">Winter an/aus</span><span lang="en">Winter on/off</span></button>
+    <button data-tut="laden" class="rot"><i>🚀</i><span lang="de">s1xdeck laden</span><span lang="en">Get s1xdeck</span></button>
+  </div>
+</section>
+
+<section id="download">
+  <h2><span lang="de">Laden und einrichten</span><span lang="en">Download and set up</span></h2>
+  <p lang="de">Zuerst das Programm am PC, dann das Handy verbinden. Dauert etwa fünf Minuten.</p>
+  <p lang="en">First the program on the PC, then connect the phone. Takes about five minutes.</p>
+  <div class="geraete">
+    <article data-geraet="pc">
+      <h3>Windows</h3>
+      <p class="klein"><span lang="de">Windows 10 oder 11, 64 Bit</span><span lang="en">Windows 10 or 11, 64-bit</span> · <span class="groesse"></span></p>
+      <a class="haupt" href="/s1xdeck-Setup.exe">s1xdeck-Setup.exe</a>
+      <ol lang="de">
+        <li>Datei öffnen. Zeigt Windows „Der Computer wurde durch Windows geschützt“: <b>Weitere Informationen → Trotzdem ausführen</b>. <a href="#safety">Warum?</a></li>
+        <li>Deutsch oder English anklicken. s1xdeck installiert sich und startet.</li>
+        <li>Fragt die Firewall, <b>private Netzwerke</b> erlauben.</li>
+        <li>Die geladene Datei kannst du danach löschen.</li>
+      </ol>
+      <ol lang="en">
+        <li>Open the file. If Windows says “Windows protected your PC”: <b>More info → Run anyway</b>. <a href="#safety">Why?</a></li>
+        <li>Click Deutsch or English. s1xdeck installs itself and starts.</li>
+        <li>If the firewall asks, allow <b>private networks</b>.</li>
+        <li>You can delete the downloaded file afterwards.</li>
+      </ol>
+    </article>
+    <article data-geraet="android">
+      <h3>Android</h3>
+      <p class="klein"><span lang="de">ab Android 8, unter 1 MB</span><span lang="en">Android 8 or newer, less than 1 MB</span></p>
+      <a class="haupt" href="/s1xdeck.apk">s1xdeck.apk</a>
+      <ol lang="de">
+        <li>Datei öffnen und erlauben, dass dein Browser Apps installieren darf.</li>
+        <li>App öffnen. Sie findet deinen PC im selben WLAN von selbst.</li>
+        <li>Am PC in s1xdeck auf das Zahnrad und <b>Code anzeigen</b> klicken, den QR-Code mit dem Handy scannen. Die App verbindet sich.</li>
+      </ol>
+      <ol lang="en">
+        <li>Open the file and allow your browser to install apps.</li>
+        <li>Open the app. It finds your PC in the same Wi-Fi by itself.</li>
+        <li>On the PC click the cogwheel in s1xdeck and <b>Show code</b>, scan the QR code with the phone. The app connects.</li>
+      </ol>
+    </article>
+    <article data-geraet="ios">
+      <h3>iPhone</h3>
+      <p class="klein"><span lang="de">läuft in Safari, nichts zu laden</span><span lang="en">runs in Safari, nothing to download</span></p>
+      <a class="haupt" href="/s1xdeck-Setup.exe"><span lang="de">Zuerst am PC laden</span><span lang="en">Get it on the PC first</span></a>
+      <ol lang="de">
+        <li>Am PC in s1xdeck <b>Code anzeigen</b> anklicken.</li>
+        <li>Den QR-Code mit der iPhone-Kamera scannen, Safari öffnet dein Deck.</li>
+        <li>In Safari <b>Teilen → Zum Home-Bildschirm</b>. Ab dann startet es wie eine App im Vollbild.</li>
+      </ol>
+      <ol lang="en">
+        <li>On the PC click <b>Show code</b> in s1xdeck.</li>
+        <li>Scan the QR code with the iPhone camera, Safari opens your deck.</li>
+        <li>In Safari <b>Share → Add to Home Screen</b>. From then on it starts like an app, full screen.</li>
+      </ol>
+    </article>
+  </div>
+  <p class="klein" lang="de">Kein WLAN? s1xdeck geht auch über das USB-Kabel, am PC sogar mit mehreren Android-Handys. Die Schritte stehen im Programm in den Einstellungen.</p>
+  <p class="klein" lang="en">No Wi-Fi? s1xdeck also works over the USB cable, even with several Android phones on one PC. The steps are in the program under Settings.</p>
+</section>
+
+<section id="pictures">
+  <h2><span lang="de">So sieht es aus</span><span lang="en">What it looks like</span></h2>
+  <div class="reihe" tabindex="0" role="region" aria-label="Bilder / Pictures"></div>
+  <p class="klein" lang="de">Echte Oberfläche mit Beispiel-Werten und erfundenen Chat-Nachrichten.</p>
+  <p class="klein" lang="en">The real interface with sample values and made-up chat messages.</p>
+</section>
+
+<section id="overlays" class="overlays">
+  <div>
+    <h2><span lang="de">Overlays, die dir gehören</span><span lang="en">Overlays that are yours</span></h2>
+    <p lang="de">Songtext über dem Spiel, Lied im Stream, CPU und Claude-Limit am Rand. Du ziehst alles dorthin, wo es dir passt, ein Raster lässt es in der Mitte einrasten.</p>
+    <p lang="en">Lyrics over the game, the song in your stream, CPU and Claude limit at the edge. Drag everything where you like it, a grid snaps it to the middle.</p>
+    <ul lang="de"><li>Für jedes Spiel unter eigenem Namen speichern, mit einem Tipp am Handy laden</li><li>Als Code oder Datei weitergeben. Beides enthält das ganze Overlay und geht auf jedem PC wieder rein</li><li>Sieben Stile, auch Karaoke, und eine Weihnachts-Edition</li></ul>
+    <ul lang="en"><li>Save one per game under its own name, load it with one tap on the phone</li><li>Pass it on as a code or a file. Both hold the whole overlay and work on every PC</li><li>Seven styles, karaoke too, and a Christmas edition</li></ul>
+  </div>
+  <figure><img class="fenster" lang="de" loading="lazy" src="/bilder/de-pc-overlays.webp" width="1180" height="760" alt="Overlays in den Einstellungen, gespeichert unter eigenen Namen"><img class="fenster" lang="en" loading="lazy" src="/bilder/en-pc-overlays.webp" width="1180" height="760" alt="Overlays in the settings, saved under their own names"></figure>
+</section>
+
+<section id="features">
+  <h2><span lang="de">Das kann s1xdeck</span><span lang="en">What s1xdeck can do</span></h2>
+  <!--FUNKTIONEN-->
+  <div class="listen">
+    <div>
+      <h3><span lang="de">Das geht nicht</span><span lang="en">This doesn’t</span></h3>
+      <ul lang="de">
+        <li>Mac und Linux: s1xdeck braucht einen Windows-PC.</li>
+        <li>Von unterwegs: Handy und PC müssen im selben WLAN sein oder am Kabel hängen.</li>
+        <li>In Discord die Kamera wechseln, das lässt Discord nicht zu. Umweg: „OBS Virtual Camera“ in Discord wählen und in OBS wechseln.</li>
+        <li>Am iPhone eine dauerhafte Benachrichtigung, das erlaubt Apple nicht. Android kann es.</li>
+      </ul>
+      <ul lang="en">
+        <li>Mac and Linux: s1xdeck needs a Windows PC.</li>
+        <li>On the go: phone and PC must be in the same Wi-Fi or connected by cable.</li>
+        <li>Switching the camera in Discord, Discord does not allow it. Way around: choose “OBS Virtual Camera” in Discord and switch in OBS.</li>
+        <li>A permanent notification on the iPhone, Apple does not allow it. Android can.</li>
+      </ul>
+    </div>
+    <div>
+      <h3><span lang="de">Kann mal haken</span><span lang="en">May break at times</span></h3>
+      <ul lang="de">
+        <li>Der Chat von YouTube und TikTok wird von deren Webseite abgelesen. Ändern sie die Seite, braucht s1xdeck ein Update.</li>
+        <li>Kamera, Bildschirm teilen und Auflegen in Discord gehören nicht zur offiziellen Schnittstelle.</li>
+        <li>s1xdeck ist neu. Findest du einen Fehler, sag es uns auf Discord.</li>
+      </ul>
+      <ul lang="en">
+        <li>The chat of YouTube and TikTok is read from their web page. If they change the page, s1xdeck needs an update.</li>
+        <li>Camera, screen share and hanging up in Discord are not part of the official interface.</li>
+        <li>s1xdeck is new. If you find a bug, tell us on Discord.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="versions">
+  <h2><span lang="de">Versionen</span><span lang="en">Versions</span></h2>
+  <p lang="de">Was neu ist und was als Nächstes kommt. Ein laufendes s1xdeck meldet neue Versionen von selbst: ein Klick, fertig.</p>
+  <p lang="en">What is new and what comes next. A running s1xdeck announces new versions by itself: one click, done.</p>
+  <div class="liste"></div>
+</section>
+
+<section id="safety">
+  <h2><span lang="de">Kann ich dem trauen?</span><span lang="en">Can I trust this?</span></h2>
+  <div class="fragen" lang="de">
+    <h3>Warum warnt Windows?</h3>
+    <p>Windows warnt bei jedem Programm, das neu ist und keine gekaufte Signatur hat. s1xdeck hat keine. Ob deine Datei genau die von hier ist, prüfst du mit der Prüfsumme unten.</p>
+    <h3>Kann ich den Code sehen?</h3>
+    <p>Ja, komplett: <a href="https://github.com/jamiethesen26-ctrl/s1xdeck-app" rel="noopener">s1xdeck auf GitHub</a>. Dort läuft auch jede Prüfung auf einem echten Windows öffentlich ab. Ansehen darf ihn jeder, kopieren oder weiterverwenden nicht.</p>
+    <h3>Was passiert mit meinen Daten?</h3>
+    <p>Sie bleiben auf deinem PC. Es gibt kein Konto, keine Werbung und keine Auswertung. Handy und PC reden direkt miteinander, nur in deinem Netz. Diese Verbindung ist nicht verschlüsselt, benutze s1xdeck also nicht in einem fremden WLAN.</p>
+    <h3>Womit verbindet es sich im Internet?</h3>
+    <p>Mit dieser Seite, um nach Updates zu fragen. Mit Discord, Twitch, YouTube, TikTok oder der Songtext-Sammlung lrclib.net nur, wenn du es einschaltest. Deinen Stream-Schlüssel braucht s1xdeck nie. Gib ihn niemandem, auch uns nicht.</p>
+    <h3>Wie werde ich es wieder los?</h3>
+    <p>Windows-Einstellungen → Apps → s1xdeck → Deinstallieren.</p>
+  </div>
+  <div class="fragen" lang="en">
+    <h3>Why does Windows warn me?</h3>
+    <p>Windows warns about every program that is new and has no bought signature. s1xdeck has none. With the checksum below you can check that your file is exactly the one from here.</p>
+    <h3>Can I see the code?</h3>
+    <p>Yes, all of it: <a href="https://github.com/jamiethesen26-ctrl/s1xdeck-app" rel="noopener">s1xdeck on GitHub</a>. Every check on a real Windows runs there in public, too. Everybody may read it, but not copy or reuse it.</p>
+    <h3>What happens to my data?</h3>
+    <p>It stays on your PC. There is no account, no ads and no tracking. Phone and PC talk to each other directly, only in your network. This connection is not encrypted, so don’t use s1xdeck in someone else’s Wi-Fi.</p>
+    <h3>What does it connect to on the internet?</h3>
+    <p>To this site, to ask for updates. To Discord, Twitch, YouTube, TikTok or the lyrics collection lrclib.net only if you turn it on. s1xdeck never needs your stream key. Give it to nobody, not even to us.</p>
+    <h3>How do I get rid of it?</h3>
+    <p>Windows Settings → Apps → s1xdeck → Uninstall.</p>
+  </div>
+  <p class="summe"><span lang="de">Prüfsumme (SHA-256) von s1xdeck-Setup.exe</span><span lang="en">Checksum (SHA-256) of s1xdeck-Setup.exe</span><code class="sha"></code>
+    <span class="klein"><span lang="de">Am PC in der PowerShell:</span><span lang="en">On the PC in PowerShell:</span> <code>Get-FileHash s1xdeck-Setup.exe</code></span></p>
+</section>
+
+<section class="wir" id="channels">
+  <img src="/logo.png" width="132" height="132" alt="S1X Logo">
+  <div>
+    <h2><span lang="de">Von s1x1een</span><span lang="en">By s1x1een</span></h2>
+    <p lang="de">Gaming &amp; Content Creator. Streams, Videos und Clips. Hier findest du alle meine Kanäle.</p>
+    <p lang="en">Gaming &amp; content creator. Streams, videos and clips. Here you find all my channels.</p>
+    <div class="kanaele">
+      <a href="https://www.tiktok.com/@s1x1een" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span><b>TikTok</b> @s1x1een</span></a>
+      <a href="https://www.youtube.com/@s1x1een" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span><b>YouTube</b> @s1x1een</span></a>
+      <a href="https://www.twitch.tv/s1x_1een" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span><b>Twitch</b> s1x_1een</span></a>
+      <a href="https://discord.gg/b2mmFze74r" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span><b>Discord</b> Server</span></a>
+      <a href="https://github.com/jamiethesen26-ctrl/s1xdeck-app" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.630 0-12 5.373-12 12 0 5.303 3.438 9.800 8.205 11.385.6.113.82-.258.82-.577 0-.285-.010-1.040-.015-2.040-3.338.724-4.042-1.610-4.042-1.610C4.422 18.070 3.633 17.700 3.633 17.700c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.070 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.760-1.605-2.665-.300-5.466-1.332-5.466-5.930 0-1.310.465-2.380 1.235-3.220-.135-.303-.540-1.523.105-3.176 0 0 1.005-.322 3.300 1.230.960-.267 1.980-.399 3-.405 1.020.006 2.040.138 3 .405 2.280-1.552 3.285-1.230 3.285-1.230.645 1.653.240 2.873.120 3.176.765.840 1.230 1.910 1.230 3.220 0 4.610-2.805 5.625-5.475 5.920.420.360.810 1.096.810 2.220 0 1.606-.015 2.896-.015 3.286 0 .315.210.690.825.570C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span><b>GitHub</b> <span lang="de">Quellcode</span><span lang="en">source code</span></span></a>
+      <a href="https://linktr.ee/s1x1een" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.73635 5.85251 4.00467-4.11665 2.3248 2.3808-4.20064 4.00466h5.9085v3.30473h-5.9365l4.22865 4.10766-2.3248 2.3338L12.0005 12.099l-5.74052 5.76852-2.3248-2.3248 4.22864-4.10766h-5.9375V8.12132h5.9085L3.93417 4.11666l2.3248-2.3808 4.00468 4.11665V0h3.4727zm-3.4727 10.30614h3.4727V24h-3.4727z"/></svg><span><b>Linktree</b> s1x1een</span></a>
+    </div>
+    <p class="klein" lang="de">Fragen, Fehler oder Wünsche zu s1xdeck? Am schnellsten auf dem Discord-Server, Deutsch und Englisch.</p>
+    <p class="klein" lang="en">Questions, bugs or wishes for s1xdeck? The Discord server is the fastest way, German and English.</p>
+  </div>
+</section>
+
+</main>
+<footer class="klein">
+  <span lang="de">Symbole: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperatur-Treiber: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR-Codes: ZXing. Songtexte: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Schrift: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>. Nicht verbunden mit Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal oder Anthropic.</span>
+  <span lang="en">Icons: <a href="https://lucide.dev" rel="noopener">Lucide</a>. Temperature driver: <a href="https://pawnio.eu" rel="noopener">PawnIO</a>. QR codes: ZXing. Lyrics: <a href="https://lrclib.net" rel="noopener">LRCLIB</a>. Font: <a href="https://github.com/xotypeco/big_shoulders" rel="noopener">Big Shoulders</a>. Not affiliated with Elgato, OBS, Discord, Twitch, YouTube, TikTok, Spotify, Medal or Anthropic.</span>
+</footer>
+</body>
+</html>

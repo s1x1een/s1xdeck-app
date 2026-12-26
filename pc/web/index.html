@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>s1xdeck</title>
+<link rel="icon" href="/icon.png">
+<!-- iPhone: "Zum Home-Bildschirm" turns the page into a full-screen app. It keeps the address with the token. -->
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="s1xdeck">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="/style.css">
+
+<header>
+  <img src="/icon.png" alt="" width="28" height="28"><b id="brand">s<i>1</i>xdeck</b>
+  <nav id="tabs" aria-label="Seiten"></nav>
+  <button id="edit" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span>Bearbeiten</span></button>
+  <button id="settings" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span>Einstellungen</span></button>
+</header>
+
+<main id="main"><div id="grid"></div></main>
+<aside id="panel" hidden><div id="scroll"></div></aside>
+
+<form id="pair" hidden><div>
+  <img src="/icon.png" alt="" width="72" height="72">
+  <h1>Mit dem PC verbinden</h1>
+  <p>Am PC in s1xdeck auf <b>Einstellungen → Code anzeigen</b> tippen und den Code hier eingeben.</p>
+  <input name="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required aria-label="Sechsstelliger Code" placeholder="000000">
+  <button class="main">Verbinden</button>
+  <p id="pairerror" role="alert"></p>
+</div></form>
+
+<dialog id="ask" aria-labelledby="asktitle">
+  <p id="askcount"></p>
+  <h1 id="asktitle"></h1>
+  <p id="asktext"></p>
+  <pre id="askinput" tabindex="0"></pre>
+  <p id="askfolder"></p>
+  <div class="row">
+    <button id="deny">Ablehnen</button>
+    <button id="allow">Erlauben</button>
+  </div>
+  <button id="later" class="link">Am PC entscheiden</button>
+</dialog>
+
+<dialog id="menu"></dialog>
+
+<dialog id="note" aria-labelledby="notetitle">
+  <h1 id="notetitle"></h1>
+  <p id="notetext"></p>
+  <div class="row">
+    <button id="notelater">Später</button>
+    <button id="notego"></button>
+  </div>
+</dialog>
+
+<dialog id="language" autofocus aria-label="Sprache / Language">
+  <h1>Welche Sprache?<br>Which language?</h1>
+  <div class="row" id="languages"></div>
+</dialog>
+
+<dialog id="claude" autofocus aria-label="Claude">
+  <div class="head"><select id="chats" aria-label="Chat"></select><a class="btn" href="https://claude.ai/code" target="_blank" rel="noreferrer">Cloud</a><button id="claudeclose" class="btn">Schließen</button></div>
+  <div id="said" role="log" tabindex="0"></div>
+  <p id="doing" role="status"></p>
+  <form id="say"><textarea rows="2" aria-label="Nachricht an Claude" placeholder="Nachricht an Claude" required></textarea><button class="main">Senden</button></form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<div id="offline" role="status" hidden>PC nicht erreichbar. Verbinde neu …</div>
+<script src="/icons.js"></script>
+<script src="/chat.js"></script>
+<script src="/song.js"></script>
+<script src="/en.js"></script>
+<script src="/app.js"></script>
+</html>

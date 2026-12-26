@@ -1,0 +1,2 @@
+<!-- Unfolded: one line for each, with a bar where there is a load. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/all" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="4dp"/>

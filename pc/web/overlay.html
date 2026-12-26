@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>s1xdeck Chat</title>
+<!-- The chat for the stream: a browser source in OBS, see-through, newest message at the bottom. -->
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body { display: flex; flex-direction: column; justify-content: flex-end; padding: .4em; box-sizing: border-box; font: 600 26px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #fff; }
+  .chatline { flex: none; padding: .14em 0; overflow-wrap: anywhere; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 2px 8px #000c; animation: in .25s cubic-bezier(.2, .8, .3, 1); transition: opacity .6s; }
+  .chatline b { margin-right: .45em; font-weight: 750; }
+  .chatline img { height: 1.35em; vertical-align: -.3em; margin: 0 .08em; }
+  .logo { display: inline-block; width: .95em; height: .95em; margin-right: .4em; vertical-align: -.12em; filter: drop-shadow(0 1px 2px #000); }
+  .logo svg { display: block; }
+  .winter .logo { position: relative; }
+  .winter .logo::after { content: ""; position: absolute; left: -.28em; top: -.42em; width: .95em; height: .71em; background: url(/hat.svg) center / contain no-repeat; transform: rotate(-12deg); }
+  .gone { opacity: 0; }
+  @keyframes in { from { opacity: 0; transform: translateY(.5em); } }
+</style>
+<script src="/chat.js"></script>
+<script>
+  "use strict";
+  let seconds = 0;
+  const token = new URLSearchParams(location.search).get("t"), known = new Set();
+  function add(m, old) {
+    if (known.has(m.id) || old && seconds) return;
+    known.add(m.id);
+    const line = chatLine(m);
+    document.body.append(line);
+    while (document.body.children.length > 60) document.body.firstElementChild.remove();
+    if (seconds) setTimeout(() => { line.classList.add("gone"); setTimeout(() => line.remove(), 700); }, seconds * 1000);
+  }
+  function connect() {
+    let first = true;
+    const ws = new WebSocket(`ws://${location.host}/ws?t=${encodeURIComponent(token)}`);
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.t === "state") { seconds = m.chat.seconds; document.body.style.fontSize = m.chat.size + "px"; document.body.classList.toggle("winter", m.look.winter !== "off"); }
+      if (m.t === "chat") { if (m.clear) document.body.replaceChildren(); for (const c of m.list) add(c, first); first = false; }
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+</script>
+</html>

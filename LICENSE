@@ -1,0 +1,20 @@
+s1xdeck
+Copyright (c) 2026 s1x1een. All rights reserved.
+
+The code in this repository is public so that everybody can read it and see what the program does.
+
+You may:
+- read the code here on GitHub
+- download the finished program from https://s1xdeck.pages.dev and use it for free
+
+You may not, without written permission:
+- copy, change, publish, pass on or sell the code or parts of it
+- use the code or parts of it in another project
+
+The program comes as it is, without any warranty.
+
+Parts by others keep their own licences: Lucide icons (ISC), ZXing (Apache License 2.0), the PawnIO installer, the font Big Shoulders (SIL Open Font License 1.1) and the libraries named in pc/s1xdeck.csproj.
+
+------------------------------------------------------------------------
+
+Deutsch: Der Code ist öffentlich, damit jeder nachsehen kann, was das Programm macht. Du darfst ihn hier auf GitHub lesen und das fertige Programm von https://s1xdeck.pages.dev kostenlos benutzen. Ohne schriftliche Erlaubnis darfst du den Code nicht kopieren, ändern, veröffentlichen, weitergeben, verkaufen oder in anderen Projekten verwenden, auch nicht in Teilen. Es gibt keine Garantie. Teile von anderen behalten ihre eigenen Lizenzen.

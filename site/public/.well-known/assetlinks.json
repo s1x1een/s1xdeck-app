@@ -1,0 +1,2 @@
+[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "de.s1x.deck",
+  "sha256_cert_fingerprints": ["41:AD:96:57:D2:B2:37:EE:D7:5F:91:81:B8:15:17:DB:11:9D:CD:79:6D:8D:6B:51:76:4A:0C:B6:59:1D:37:45"] } }]

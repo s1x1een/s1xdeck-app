@@ -1,0 +1,498 @@
+{
+ "top": [
+  {
+   "zeichen": "🔴",
+   "de": [
+    "Live gehen mit einem Tipp",
+    "Die Aufnahme startet gleich mit."
+   ],
+   "en": [
+    "Go live with one tap",
+    "Recording starts too."
+   ]
+  },
+  {
+   "zeichen": "🎬",
+   "de": [
+    "Szenen wechseln",
+    "Als Liste oder ein Knopf je Szene."
+   ],
+   "en": [
+    "Switch scenes",
+    "As a list or one button per scene."
+   ]
+  },
+  {
+   "zeichen": "📷",
+   "de": [
+    "Kamera auswählen",
+    "An, aus und wechseln, direkt am Handy."
+   ],
+   "en": [
+    "Choose a camera",
+    "On, off and switch, right on the phone."
+   ]
+  },
+  {
+   "zeichen": "🎧",
+   "de": [
+    "Discord steuern",
+    "Mikro, Ton, Kamera, Bildschirm, auflegen."
+   ],
+   "en": [
+    "Control Discord",
+    "Mic, sound, camera, screen share, hang up."
+   ]
+  },
+  {
+   "zeichen": "🎚️",
+   "de": [
+    "Mischpult",
+    "Ein Regler für jedes Programm."
+   ],
+   "en": [
+    "Mixer",
+    "A slider for every program."
+   ]
+  },
+  {
+   "zeichen": "💬",
+   "de": [
+    "Ein Live-Chat",
+    "Twitch, YouTube und TikTok zusammen."
+   ],
+   "en": [
+    "One live chat",
+    "Twitch, YouTube and TikTok together."
+   ]
+  },
+  {
+   "zeichen": "🎵",
+   "de": [
+    "Songtext über dem Spiel",
+    "Zeile für Zeile, Karaoke oder Wörter."
+   ],
+   "en": [
+    "Lyrics over your game",
+    "Line by line, karaoke or single words."
+   ]
+  },
+  {
+   "zeichen": "🧩",
+   "de": [
+    "Eigene Overlays",
+    "Pro Spiel speichern und als Code teilen."
+   ],
+   "en": [
+    "Your own overlays",
+    "Save one per game, share it as a code."
+   ]
+  },
+  {
+   "zeichen": "🤖",
+   "de": [
+    "Claude Code am Handy",
+    "Mitlesen, antworten, erlauben, Limit sehen."
+   ],
+   "en": [
+    "Claude Code on the phone",
+    "Read, answer, allow, see your limit."
+   ]
+  },
+  {
+   "zeichen": "🔊",
+   "de": [
+    "Eigene Sounds und Bilder",
+    "So viele Knöpfe, wie du willst."
+   ],
+   "en": [
+    "Your own sounds and pictures",
+    "As many buttons as you like."
+   ]
+  },
+  {
+   "zeichen": "📊",
+   "de": [
+    "CPU, GPU, RAM, Temperatur",
+    "Am Handy, in der Taskleiste, über dem Spiel."
+   ],
+   "en": [
+    "CPU, GPU, RAM, temperature",
+    "On the phone, in the taskbar, over the game."
+   ]
+  },
+  {
+   "zeichen": "🎄",
+   "de": [
+    "Weihnachts-Edition",
+    "Mit Schnee, Lichterkette und Mützen."
+   ],
+   "en": [
+    "Christmas edition",
+    "With snow, fairy lights and hats."
+   ]
+  }
+ ],
+ "mehr": [
+  {
+   "de": "OBS und Streamen",
+   "en": "OBS and streaming",
+   "liste": [
+    {
+     "de": "Live beenden, Stream und Aufnahme zusammen",
+     "en": "End the stream and the recording together"
+    },
+    {
+     "de": "Aufnahme einzeln starten und stoppen",
+     "en": "Start and stop only the recording"
+    },
+    {
+     "de": "Quellen in allen Szenen an und aus",
+     "en": "Turn sources on and off in every scene"
+    },
+    {
+     "de": "Mikros und Töne in OBS stumm schalten",
+     "en": "Mute mics and sounds in OBS"
+    },
+    {
+     "de": "Die letzten Sekunden als Clip speichern",
+     "en": "Save the last seconds as a clip"
+    },
+    {
+     "de": "Virtuelle Kamera an und aus",
+     "en": "Virtual camera on and off"
+    },
+    {
+     "de": "Anzeige, wie lange du live bist",
+     "en": "Shows how long you have been live"
+    },
+    {
+     "de": "Eine Seite mit allen Szenen und Kameras auf einen Klick",
+     "en": "A page with all scenes and cameras in one click"
+    },
+    {
+     "de": "Fernsteuerung von OBS auf einen Klick einrichten",
+     "en": "Sets up the OBS remote control in one click"
+    }
+   ]
+  },
+  {
+   "de": "Discord",
+   "en": "Discord",
+   "liste": [
+    {
+     "de": "Auswählen, welches Programm du teilst",
+     "en": "Choose which program you share"
+    },
+    {
+     "de": "Soundboard abspielen",
+     "en": "Play soundboard sounds"
+    },
+    {
+     "de": "Eine Seite mit allen Sounds deiner Server anlegen",
+     "en": "Create a page with all sounds of your servers"
+    },
+    {
+     "de": "Folgt deinem Mikro und deiner Ausgabe von Windows",
+     "en": "Follows the mic and output you chose in Windows"
+    }
+   ]
+  },
+  {
+   "de": "Ton und Mikro",
+   "en": "Sound and mic",
+   "liste": [
+    {
+     "de": "Mikro überall gleichzeitig stumm",
+     "en": "Mute the mic everywhere at once"
+    },
+    {
+     "de": "Mikro wechseln",
+     "en": "Switch the mic"
+    },
+    {
+     "de": "Ausgabe wechseln, zum Beispiel Kopfhörer und Boxen",
+     "en": "Switch the output, for example headphones and speakers"
+    },
+    {
+     "de": "Programme einzeln stumm schalten",
+     "en": "Mute single programs"
+    },
+    {
+     "de": "OBS-Kanäle getrennt vom PC",
+     "en": "OBS channels apart from the PC"
+    },
+    {
+     "de": "Eigene Sounds auf zwei Ausgängen, auch für den Voice-Chat",
+     "en": "Your sounds on two outputs, also for voice chat"
+    },
+    {
+     "de": "Alle Sounds auf einmal stoppen",
+     "en": "Stop all sounds at once"
+    }
+   ]
+  },
+  {
+   "de": "Live-Chat",
+   "en": "Live chat",
+   "liste": [
+    {
+     "de": "Chat in eigenem Fenster für den zweiten Bildschirm",
+     "en": "Chat in its own window for the second monitor"
+    },
+    {
+     "de": "Chat durchsichtig im Stream",
+     "en": "See-through chat in your stream"
+    },
+    {
+     "de": "Nur die Nachrichten einer Person zeigen",
+     "en": "Show only the messages of one person"
+    },
+    {
+     "de": "Bannen und Timeout in der Ansicht der Plattform",
+     "en": "Ban and time out in the view of the platform"
+    },
+    {
+     "de": "Personen im Chat suchen",
+     "en": "Search for people in the chat"
+    },
+    {
+     "de": "Nachrichten nach einer Zeit ausblenden",
+     "en": "Hide messages after a while"
+    }
+   ]
+  },
+  {
+   "de": "Musik",
+   "en": "Music",
+   "liste": [
+    {
+     "de": "Lied im Stream mit Cover, Künstler und Restzeit",
+     "en": "Song in the stream with cover, artist and time left"
+    },
+    {
+     "de": "Aussehen vom Lied-Overlay frei einstellen",
+     "en": "Set up the look of the song overlay"
+    },
+    {
+     "de": "Pause, weiter, nächstes und voriges Lied",
+     "en": "Pause, play, next and previous song"
+    },
+    {
+     "de": "Musik mit jedem anderen Knopf zusammen pausieren",
+     "en": "Pause the music together with any other button"
+    },
+    {
+     "de": "Sieben Stile für den Songtext",
+     "en": "Seven styles for the lyrics"
+    },
+    {
+     "de": "Sieben Schriften, Farbe und Größe",
+     "en": "Seven fonts, color and size"
+    },
+    {
+     "de": "Songtext früher oder später stellen",
+     "en": "Make the lyrics earlier or later"
+    }
+   ]
+  },
+  {
+   "de": "Overlays und Anzeigen",
+   "en": "Overlays and displays",
+   "liste": [
+    {
+     "de": "Zahlen über dem Spiel, Klicks gehen hindurch",
+     "en": "Numbers over your game, clicks go through"
+    },
+    {
+     "de": "Raster beim Verschieben, rastet in der Mitte ein",
+     "en": "A grid while moving, snaps to the middle"
+    },
+    {
+     "de": "Overlay als Datei speichern",
+     "en": "Save an overlay as a file"
+    },
+    {
+     "de": "Overlay mit einem Knopf laden",
+     "en": "Load an overlay with a button"
+    },
+    {
+     "de": "Anzeige in der Windows-Taskleiste",
+     "en": "Display in the Windows taskbar"
+    },
+    {
+     "de": "Taskleiste gestalten: Größe, Farben, Form, Schrift",
+     "en": "Design the taskbar: size, colors, shape, font"
+    },
+    {
+     "de": "Details, wenn du mit der Maus darüber gehst",
+     "en": "Details when you hover with the mouse"
+    },
+    {
+     "de": "Aktives Spiel und Uhrzeit",
+     "en": "Current game and time"
+    },
+    {
+     "de": "Alles per Rechtsklick umschalten, ohne Fenster",
+     "en": "Switch everything with a right-click, without a window"
+    }
+   ]
+  },
+  {
+   "de": "Knöpfe",
+   "en": "Buttons",
+   "liste": [
+    {
+     "de": "Knöpfe in jeder Größe und Farbe",
+     "en": "Buttons in any size and color"
+    },
+    {
+     "de": "Mehrere Aktionen mit einem Knopf, auch mit Pause dazwischen",
+     "en": "Several actions with one button, with pauses in between"
+    },
+    {
+     "de": "Programme öffnen",
+     "en": "Open programs"
+    },
+    {
+     "de": "Webseiten öffnen",
+     "en": "Open websites"
+    },
+    {
+     "de": "Tastenkombinationen drücken",
+     "en": "Press hotkeys"
+    },
+    {
+     "de": "Emojis und Texte tippen",
+     "en": "Type emojis and texts"
+    },
+    {
+     "de": "Medal-Clip speichern",
+     "en": "Save a Medal clip"
+    },
+    {
+     "de": "Bildschirmfoto und Ausschnitt",
+     "en": "Screenshot and snippet"
+    },
+    {
+     "de": "PC sperren, Standby, neu starten, ausschalten",
+     "en": "Lock, sleep, restart or shut down the PC"
+    },
+    {
+     "de": "Knöpfe über Tasten am PC auslösen, zum Beispiel den Nummernblock",
+     "en": "Trigger buttons with keys on the PC, such as the number pad"
+    },
+    {
+     "de": "Halten statt Tippen, damit nichts aus Versehen passiert",
+     "en": "Hold instead of tap, so nothing happens by accident"
+    },
+    {
+     "de": "Seiten, die mit deinem Spiel von selbst aufgehen",
+     "en": "Pages that open by themselves with your game"
+    },
+    {
+     "de": "Seiten verschieben und wischen",
+     "en": "Move pages and swipe between them"
+    }
+   ]
+  },
+  {
+   "de": "Handys und Geräte",
+   "en": "Phones and devices",
+   "liste": [
+    {
+     "de": "App für Android",
+     "en": "App for Android"
+    },
+    {
+     "de": "iPhone und iPad ohne App, im Safari",
+     "en": "iPhone and iPad without an app, in Safari"
+    },
+    {
+     "de": "Verbinden mit QR-Code",
+     "en": "Connect with a QR code"
+    },
+    {
+     "de": "Per USB-Kabel ohne WLAN",
+     "en": "By USB cable without Wi-Fi"
+    },
+    {
+     "de": "Mehrere Handys gleichzeitig",
+     "en": "Several phones at once"
+    },
+    {
+     "de": "Jedes Handy mit eigenem Dashboard",
+     "en": "Every phone with its own dashboard"
+    },
+    {
+     "de": "Mehrere PCs in der Android-App",
+     "en": "Several PCs in the Android app"
+    },
+    {
+     "de": "Benachrichtigung mit PC-Werten auf Android",
+     "en": "Notification with PC values on Android"
+    },
+    {
+     "de": "Hoch- und Querformat",
+     "en": "Portrait and landscape"
+    }
+   ]
+  },
+  {
+   "de": "Claude Code",
+   "en": "Claude Code",
+   "liste": [
+    {
+     "de": "Chats vom PC am Handy mitlesen",
+     "en": "Read the chats of your PC on the phone"
+    },
+    {
+     "de": "Antworten schreiben",
+     "en": "Write answers"
+    },
+    {
+     "de": "Erlaubnis geben oder ablehnen",
+     "en": "Allow or deny"
+    },
+    {
+     "de": "Limit für 5 Stunden und Woche",
+     "en": "Limit for 5 hours and the week"
+    }
+   ]
+  },
+  {
+   "de": "Rundherum",
+   "en": "All around",
+   "liste": [
+    {
+     "de": "Deutsch und Englisch",
+     "en": "German and English"
+    },
+    {
+     "de": "Eigene Farben",
+     "en": "Your own colors"
+    },
+    {
+     "de": "Eigenes Bild als Hintergrund",
+     "en": "Your own picture as background"
+    },
+    {
+     "de": "Deck als Datei speichern und am nächsten PC laden",
+     "en": "Save the deck as a file and load it on the next PC"
+    },
+    {
+     "de": "Vorheriges Deck zurückholen",
+     "en": "Bring back the previous deck"
+    },
+    {
+     "de": "Updates mit einem Klick",
+     "en": "Updates with one click"
+    },
+    {
+     "de": "Startet auf Wunsch mit Windows",
+     "en": "Starts with Windows if you want"
+    }
+   ]
+  }
+ ]
+}

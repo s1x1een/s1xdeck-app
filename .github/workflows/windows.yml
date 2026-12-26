@@ -1,0 +1,50 @@
+# Builds s1xdeck.exe and checks it on a real Windows, after every push. site/publish.sh then puts it on the website.
+name: Prüfen
+on:
+  push:
+    branches: [main]
+    paths-ignore: [site/**, android/**, test/android.js, .github/workflows/android.yml, "*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project test/mixer
+      - run: dotnet publish pc -c Release -o dist
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925 # v1, a virtual sound card
+      - run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Übernehmen, Update, Beenden
+        shell: bash
+        run: node test/update.js "$(node -p 'Object.values(os.networkInterfaces()).flat().find(a => a.family == "IPv4" && !a.internal).address')" dist/s1xdeck.exe
+      - name: Ton, Mikro, Treiber, Programme
+        if: ${{ !cancelled() }}
+        run: node test/windows.js dist/s1xdeck.exe
+      - run: choco install obs-studio -y --no-progress
+        if: ${{ !cancelled() }}
+      - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+      - name: Installieren, Rechtsklick, Chat, Song, Claude, Tasten
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: node test/desktop.js dist/s1xdeck.exe "$(node -p 'Object.values(os.networkInterfaces()).flat().find(a => a.family == "IPv4" && !a.internal).address')" bilder
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: bilder
+          path: bilder
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: s1xdeck
+          path: dist/s1xdeck.exe
+          retention-days: 7

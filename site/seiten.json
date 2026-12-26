@@ -1,0 +1,110 @@
+{
+ "top": {
+  "en": [
+   "",
+   "s1xdeck – Your phone as a stream deck",
+   "Free stream deck for your phone and Windows PC: OBS, Discord, sound, mic, clips and live chat with one tap. No account."
+  ],
+  "de": [
+   "",
+   "s1xdeck – Dein Handy als Stream Deck",
+   "Kostenloses Stream Deck für Handy und Windows-PC: OBS, Discord, Ton, Mikro, Clips und Live-Chat mit einem Tippen. Ohne Konto."
+  ]
+ },
+ "try": {
+  "en": [
+   "try",
+   "Press something – s1xdeck",
+   "A little stream deck that controls this page: blizzard, Santa and Jingle Bells."
+  ],
+  "de": [
+   "probier",
+   "Drück mal drauf – s1xdeck",
+   "Ein kleines Stream Deck, das diese Seite steuert: Schneesturm, Weihnachtsmann und Jingle Bells."
+  ]
+ },
+ "download": {
+  "en": [
+   "download",
+   "Download s1xdeck",
+   "For Windows, Android and iPhone. Free, no account, set up in about five minutes."
+  ],
+  "de": [
+   "laden",
+   "s1xdeck laden",
+   "Für Windows, Android und iPhone. Kostenlos, ohne Konto, in etwa fünf Minuten eingerichtet."
+  ]
+ },
+ "pictures": {
+  "en": [
+   "pictures",
+   "What s1xdeck looks like",
+   "Pictures of the deck on the PC and on the phone."
+  ],
+  "de": [
+   "bilder",
+   "So sieht s1xdeck aus",
+   "Bilder vom Deck am PC und am Handy."
+  ]
+ },
+ "overlays": {
+  "en": [
+   "overlays",
+   "Overlays that are yours – s1xdeck",
+   "Lyrics over your game, the song in your stream. Save one per game and pass it on as a code."
+  ],
+  "de": [
+   "overlays",
+   "Overlays, die dir gehören – s1xdeck",
+   "Songtext über dem Spiel, Lied im Stream. Für jedes Spiel speichern und als Code weitergeben."
+  ]
+ },
+ "features": {
+  "en": [
+   "features",
+   "What s1xdeck can do",
+   "OBS, Discord, mixer, one live chat from three platforms, music and Claude Code. And honestly: what does not work."
+  ],
+  "de": [
+   "funktionen",
+   "Das kann s1xdeck",
+   "OBS, Discord, Mischpult, ein Live-Chat aus drei Plattformen, Musik und Claude Code. Und ehrlich: was nicht geht."
+  ]
+ },
+ "versions": {
+  "en": [
+   "versions",
+   "What is new in s1xdeck",
+   "All versions and what comes next."
+  ],
+  "de": [
+   "versionen",
+   "Neu in s1xdeck",
+   "Alle Versionen und was als Nächstes kommt."
+  ]
+ },
+ "safety": {
+  "en": [
+   "safety",
+   "Can I trust s1xdeck?",
+   "What happens to your data, why Windows warns, and where to read the code."
+  ],
+  "de": [
+   "sicherheit",
+   "Kann ich s1xdeck trauen?",
+   "Was mit deinen Daten passiert, warum Windows warnt und wo der Code steht."
+  ]
+ },
+ "channels": {
+  "en": [
+   "channels",
+   "s1x1een – all channels",
+   "TikTok, YouTube, Twitch and Discord of s1x1een, who makes s1xdeck."
+  ],
+  "de": [
+   "kanaele",
+   "s1x1een – alle Kanäle",
+   "TikTok, YouTube, Twitch und Discord von s1x1een, von dem s1xdeck kommt."
+  ]
+ }
+}

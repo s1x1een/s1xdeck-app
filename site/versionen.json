@@ -1,0 +1,132 @@
+[
+  {
+    "version": "1.3.1",
+    "date": "2026-12-26",
+    "bilder": [
+      "pc",
+      "pc-overlays"
+    ],
+    "de": [
+      "Weihnachts-Edition: Schnee, Lichterkette und Mützen in s1xdeck, im Song- und Chat-Overlay, im Songtext und in der Taskleiste. Unter Einstellungen → Aussehen ruhig stellen oder ausschalten",
+      "Neue Seite „Overlays“: Songtext, Zahlen und Song einstellen und unter einem Namen speichern, zum Beispiel eins je Spiel. Laden mit einem Tipp, weitergeben als Code oder Datei",
+      "Mischpult sortiert: oben PC und Programme, darunter OBS",
+      "Kamera-Knopf lange drücken oder zweimal schnell antippen: auswählen, welche Kamera angeht",
+      "Taskleiste: Symbole mit Zahl, zum Beispiel RAM 57 %. Ist wenig Platz, macht sich die Anzeige kleiner, statt über Programmen zu liegen",
+      "Taskleiste und Zahlen auf dem Bildschirm frei gestalten: Größe von klein bis riesig, Hintergrund, Rahmen, Farben, Ecken, Abstand und Schrift",
+      "Android-App 1.3.1: Benachrichtigung mit Symbolen und Zahlen in einer Reihe, aufgeklappt mit Balken. Behoben: In 1.3.0 fehlten die Benachrichtigung und die Liste der PCs. Bitte einmal neu laden",
+      "Songtext in sieben Stilen, auch Karaoke, dazu sieben Schriften",
+      "Songtext auch als einzelne Wörter: von links nach rechts, Reihe für Reihe über den ganzen Bildschirm",
+      "Songtext und Anzeige auf dem Bildschirm verschieben: ein Raster hilft, und alles rastet in der Mitte und am Rand ein",
+      "Einstellungen öffnen sich im selben Fenster",
+      "Die doppelten Seiten „(alt)“ sind weg",
+      "Der Download ist 6 MB kleiner"
+    ],
+    "en": [
+      "Christmas edition: snow, fairy lights and hats in s1xdeck, in the song and chat overlay, in the lyrics and in the taskbar. Calm it down or switch it off under Settings → Look",
+      "New page “Overlays”: set up lyrics, numbers and song and save them under a name, for example one per game. Load with one tap, pass on as a code or file",
+      "Mixer sorted: PC and programs on top, OBS below",
+      "Hold a camera button or tap it twice quickly: choose which camera goes on",
+      "Taskbar: symbols with a number, for example RAM 57 %. With little room the display gets smaller instead of lying over programs",
+      "Design the taskbar and the numbers on the screen freely: size from small to huge, background, frame, colors, corners, spacing and font",
+      "Android app 1.3.1: notification with symbols and numbers in one row, unfolded with bars. Fixed: in 1.3.0 the notification and the list of PCs were missing. Please download it once again",
+      "Lyrics in seven styles, karaoke too, and seven fonts",
+      "Lyrics as single words too: from left to right, row by row over the whole screen",
+      "Moving the lyrics and the numbers on the screen: a grid helps, and everything snaps to the middle and the edges",
+      "Settings open in the same window",
+      "The doubled pages “(alt)” are gone",
+      "The download is 6 MB smaller"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-26",
+    "bilder": [
+      "pc",
+      "pc-settings"
+    ],
+    "de": [
+      "Neue Startseite: von allem etwas, am PC über die ganze Breite",
+      "Mischpult: ein Regler für jedes Programm, das Ton macht, dazu PC und Mikro",
+      "Taskleiste: kleine Symbole, Details unter der Maus, ein Klick springt direkt dorthin",
+      "Szene, Kamera, Mikro und Ausgabe: drücken und aus der Liste wählen, oder je ein eigener Knopf",
+      "Große Einstellungen im eigenen Fenster, Rechtsklick wählt schnell aus, zweimal bearbeitet",
+      "Songtext über dem Bildschirm, wie das Overlay von Discord",
+      "Claude-Limit für 5 Stunden und Woche, in der Taskleiste oder auf dem Bildschirm",
+      "Seiten oben mit der Maus oder dem Finger verschieben, am Handy wischen",
+      "In Discord auswählen, welches Programm geteilt wird",
+      "Android-App: QR-Code öffnet sie und verbindet, mehrere PCs, viele Handys am Kabel, Querformat",
+      "Eigenes Bild als Hintergrund"
+    ],
+    "en": [
+      "New start page: a bit of everything, across the whole width on the PC",
+      "Mixer: a slider for every program that makes a sound, plus PC and mic",
+      "Taskbar: small symbols, details under the mouse, a click jumps right there",
+      "Scene, camera, mic and output: press and choose from the list, or one button each",
+      "Big settings in a window of their own, right-click chooses quickly, twice edits",
+      "Lyrics on top of the screen, like the Discord overlay",
+      "Claude limit for 5 hours and the week, in the taskbar or on the screen",
+      "Move the pages at the top with mouse or finger, swipe on the phone",
+      "Choose which program to share in Discord",
+      "Android app: the QR code opens it and connects, several PCs, many phones by cable, landscape",
+      "Your own picture as background"
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-26",
+    "bilder": [
+      "pc-chat",
+      "pc-song"
+    ],
+    "de": [
+      "Spotify im Stream: Cover, Lied, Künstler und Restzeit als Overlay, alles einstellbar",
+      "Rechtsklick auf eine Seite oben: in eigenem Fenster öffnen, zum Beispiel den Chat auf dem zweiten Bildschirm",
+      "Rechtsklick auf eine Person im Chat: nur ihre Nachrichten zeigen, oder bannen und Timeout bei der Plattform",
+      "Personen im Chat suchen",
+      "Rechtsklick auf die Anzeige in der Taskleiste: alles umschalten, ohne ein Fenster zu öffnen"
+    ],
+    "en": [
+      "Spotify in the stream: cover, song, artist and time left as an overlay, everything adjustable",
+      "Right-click a page at the top: open it in its own window, for example the chat on your second monitor",
+      "Right-click a person in the chat: show only their messages, or ban and time out on the platform",
+      "Search for people in the chat",
+      "Right-click the display in the taskbar: switch everything without opening a window"
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-26",
+    "de": [
+      "Kamera und Mikro wechseln",
+      "Gemeinsamer Live-Chat aus Twitch, YouTube und TikTok, auch als Overlay",
+      "Claude-Chats am Handy lesen und schreiben",
+      "Knöpfe über Tasten am PC auslösen",
+      "Anzeige in der Windows-Taskleiste, Inhalt und Stil einstellbar",
+      "Deutsch und Englisch, eigene Farben",
+      "Eigenes Dashboard für jedes Handy, Deck speichern und laden",
+      "Neue Versionen melden sich sofort, ein Klick installiert sie"
+    ],
+    "en": [
+      "Switch camera and mic",
+      "One live chat from Twitch, YouTube and TikTok, also as an overlay",
+      "Read and write Claude chats on the phone",
+      "Trigger buttons with keys on the PC",
+      "Display in the Windows taskbar, content and style adjustable",
+      "German and English, your own colors",
+      "Its own dashboard for every phone, save and load your deck",
+      "New versions announce themselves right away, one click installs them"
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-25",
+    "de": [
+      "Die erste Version: Knöpfe für OBS, Discord-Mikro, Sounds, Emojis und Hotkeys",
+      "Android-App und iPhone über Safari, mit WLAN oder Kabel"
+    ],
+    "en": [
+      "The first version: buttons for OBS, the Discord mic, sounds, emojis and hotkeys",
+      "Android app and iPhone through Safari, over Wi-Fi or cable"
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+<resources>
+  <color name="bg">#050506</color>
+  <color name="red">#e0384f</color>
+  <color name="quiet">#8a8a96</color> <!-- readable on a light and a dark notification -->
+  <color name="icon_bg">#0b0b0d</color>
+  <style name="Deck" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@drawable/bg</item>
+    <item name="android:colorAccent">#e0384f</item>
+    <item name="android:colorBackgroundFloating">#1d1d21</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+  </style>
+</resources>
