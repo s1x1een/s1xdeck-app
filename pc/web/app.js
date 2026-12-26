@@ -144,13 +144,16 @@ function paint({ accent, background, picture, dim, winter }) {
 // ---------- dashboards ----------
 
 // Every device shows one dashboard and remembers which. "" is the main one. The Android app has no storage, only cookies.
-let board = decodeURIComponent(/(?:^|; )board=([^;]*)/.exec(document.cookie)?.[1] ?? "");
+const kept = name => decodeURIComponent(new RegExp(`(?:^|; )${name}=([^;]*)`).exec(document.cookie)?.[1] ?? ""), keep = (name, value) => { document.cookie = `${name}=${encodeURIComponent(value)}; max-age=31536000; path=/; samesite=strict`; };
+let board = kept("board");
+// What s1xdeck opens with on this device. page: "" the first one, "last" where one was, or a certain one. back: after how many seconds away it opens anew, -1 never. game: the page of a running game comes first.
+const opens = { page: kept("start"), back: +(kept("back") || 0), game: kept("startgame") !== "no" };
 document.body.classList.toggle("only", !!only);
 const mine = p => only ? p.id === only : (p.board || "") === board;
 const boards = () => [...new Set(["", ...pages.map(p => p.board || "")])];
 function useBoard(name) {
   board = name;
-  document.cookie = `board=${encodeURIComponent(name)}; max-age=31536000; path=/; samesite=strict`;
+  keep("board", name);
   current = Math.max(0, pages.findIndex(mine));
 }
 
@@ -226,6 +229,7 @@ function connect() {
       window.s1xdeckApp?.connected(m.notice?.title ?? "", m.notice?.text ?? "", lang);
       if (pcName !== m.app.name) { pcName = m.app.name; window.s1xdeckApp?.pc?.(pcName); document.querySelector("[name=apple-mobile-web-app-title]").content = `s1xdeck ${pcName}`; } // several PCs, several symbols on the iPhone
       liveStart = m.live == null ? null : performance.now() - m.live * 1000;
+      if (!opened) { opened = true; home(); }
       followGame(); update(); showAsk(); greet(); drawSettings(); showNote();
       if (landing) { lead(landing); landing = ""; }
     }
@@ -286,7 +290,7 @@ function setPages(next) {
   if (panel === "page") drawPage();
 }
 
-let told = "", landing = ""; // landing: where this window was opened for
+let opened = false, told = "", landing = ""; // landing: where this window was opened for
 /** Tells the PC who this is, for the list of connected phones. */
 function introduce() {
   const me = { name: local ? "" : deviceName(), main: !only, title: only ? `${only}|${word(pages.find(mine)?.name ?? "")}` : "" }, text = JSON.stringify(me);
@@ -306,6 +310,7 @@ function deviceName() {
 
 /** Shows a place in this window: "settings:phone", "claude" or a page. */
 function lead(to) {
+  if (to === "home") return home();
   if (to.startsWith("settings")) { section = to.split(":")[1] ?? ""; openPanel("settings"); return; }
   if (panel === "settings") closePanel();
   if (to === "claude") { draw(); if (!$("claude").open) openClaude(); return; }
@@ -314,9 +319,26 @@ function lead(to) {
   if (i >= 0) goTo(i); else draw();
 }
 
-/** First thing to see on the PC while no phone is connected: how to connect one. */
+/** What was chosen to open with. Whoever is changing the deck, or reading in a window on top, stays there. */
+function home() {
+  if (only || editing || document.querySelector("dialog[open]")) return;
+  closePanel();
+  const find = test => pages.findIndex(p => mine(p) && test(p)), game = opens.game ? find(p => p.game && state.games.includes(p.game)) : -1;
+  const wanted = game >= 0 ? game : find(p => p.id === (opens.page === "last" ? kept("page") : opens.page));
+  goTo(wanted >= 0 ? wanted : Math.max(0, find(() => true)));
+}
+// A phone comes back from another app. Only choosing a picture or following a link is no reason to leave the place.
+let away = 0, choosing = false;
+addEventListener("click", e => { if (e.target.closest?.("a[href], input[type=file]")) choosing = true; }, true);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { away = Date.now(); return; }
+  if (!local && !choosing && opened && opens.back >= 0 && Date.now() - away >= opens.back * 1000 && ["", "settings"].includes(panel)) home();
+  choosing = false;
+});
+
+/** First thing to see on the PC before the first phone was ever connected: how to connect one. */
 function greet() {
-  if (!greeted && local && !only && !state.app.phones) openPanel("settings");
+  if (!greeted && local && !only && !state.app.phones && !state.app.paired) openPanel("settings");
   greeted = true;
 }
 
@@ -356,6 +378,7 @@ function followGame() {
 function goTo(i) {
   if (i !== current) $("grid").animate?.([{ opacity: 0, transform: `translateX(${i > current ? 24 : -24}px)` }, { opacity: 1, transform: "none" }], { duration: calm.matches ? 0 : 200, easing: "cubic-bezier(.2,.8,.3,1)" });
   current = i;
+  if (pages[i]) keep("page", pages[i].id);
   selected = null;
   if (panel !== "settings") closePanel();
   draw();
@@ -1294,6 +1317,7 @@ function drawSettings(force) {
       !local && field("Name von diesem Gerät", input(deviceName(), null, { maxlength: 40, onchange: e => { document.cookie = `device=${encodeURIComponent(e.target.value.trim())}; max-age=31536000; path=/; samesite=strict`; introduce(); } })), local ? pairing(app) : switching(app),
       !local && turnSettings(), el("h2", {}, "Dashboards für mehrere Handys"), boardSettings(),
       el("h2", {}, "Benachrichtigung am Handy"), el("p", {}, "Die Android-App zeigt oben dauerhaft, dass sie verbunden ist. Nichts angehakt = aus. Am iPhone erlaubt Apple das nicht."), shown("notice", state.look, "notice", ["claude5", "claudeWeek"])),
+    part("open", "house", "Beim Öffnen", undefined, openSettings()),
     part("look", "palette", "Aussehen", undefined, el("div", { class: "row" }, flags()), lookSettings(look)),
     part("taskbar", "app-window", "Taskleiste", undefined, el("p", {}, "Steht neben Wetter und Uhr. Mit der Maus darüber siehst du die Details, ein Klick springt direkt dorthin. Verschieben: mit der Maus ziehen. Nichts angehakt = aus."), shown("taskbar"),
       look.moved && button("Zurück an den alten Platz", () => send({ t: "look", back: true })),
@@ -1472,6 +1496,16 @@ function barStyle(bar, key = "bar") {
     el("div", { class: "row" }, button("Alles auf Standard", () => set(key === "bar" ? { look: "plain", size: 12, oneLine: false, color: "", icons: true, symbols: "", fill: "", font: "", gap: 12, round: 9, numbers: true } : { look: "dark", size: 14, oneLine: false, color: "", icons: false, symbols: "", fill: "", font: "", gap: 12, round: 9, numbers: true })))];
 }
 const FONTS = [["", "Normal"], ["Arial Black", "Fett"], ["Impact", "Schmal und fett"], ["Segoe Script", "Schreibschrift"], ["Segoe Print", "Handschrift"], ["Georgia", "Buch"], ["Consolas", "Computer"]];
+
+/** With what s1xdeck opens, for every device on its own. */
+function openSettings() {
+  const set = (key, name, value) => { document.activeElement.blur(); opens[key] = value; keep(name, value); drawSettings(true); }, here = pages.filter(mine), known = ["", "last"].includes(opens.page) || here.some(p => p.id === opens.page);
+  return [el("p", {}, local ? "Gilt für das Fenster am PC, wenn du s1xdeck normal öffnest. Jedes Handy stellst du am Handy selbst ein." : "Gilt nur für dieses Handy."),
+    field("Zuerst zeigen", choose(known ? opens.page : "", [["", "Startbildschirm (die erste Seite)"], ["last", "Die Seite, auf der ich zuletzt war"], ...here.map(p => [p.id, own(p.name) || "Seite"])], v => set("page", "start", v))),
+    !local && field("Wenn ich aus einer anderen App zurückkomme", choose(String(opens.back), [["0", "Sofort wieder dorthin"], ["60", "Erst wenn ich länger als 1 Minute weg war"], ["600", "Erst wenn ich länger als 10 Minuten weg war"], ["-1", "Nie, dort bleiben wo ich war"]], v => set("back", "back", +v))),
+    check("Läuft ein Spiel mit eigener Seite, kommt diese zuerst", opens.game, on => { opens.game = on; keep("startgame", on ? "" : "no"); }),
+    el("p", {}, "Beim Bearbeiten bleibst du immer dort, wo du warst.")];
+}
 
 /** Each phone can show other pages. */
 function boardSettings() {

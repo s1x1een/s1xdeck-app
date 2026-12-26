@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.4.1",
+    "date": "2026-12-26",
+    "de": [
+      "Öffnet immer mit dem Startbildschirm: Wer die App oder das Fenster in den Einstellungen verlässt, landet beim nächsten Öffnen nicht mehr dort",
+      "Selbst bestimmen, was zuerst kommt: Einstellungen → Beim Öffnen. Startbildschirm, die zuletzt benutzte Seite oder eine bestimmte Seite, für jedes Gerät einzeln",
+      "Zurück aus einer anderen App: sofort wieder zum Anfang, erst nach 1 oder 10 Minuten oder nie"
+    ],
+    "en": [
+      "Always opens with the home screen: whoever leaves the app or the window in the settings no longer lands there the next time",
+      "Decide what comes first: Settings → When opening. The home screen, the page used last or a certain page, for every device on its own",
+      "Back from another app: straight to the start again, only after 1 or 10 minutes, or never"
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "2026-12-26",
     "bilder": [

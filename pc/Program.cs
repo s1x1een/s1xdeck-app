@@ -21,7 +21,7 @@ static class Program
         Store.Load();
         var elevated = args.Contains("--admin");
         using var single = Single(wait: elevated || args.Contains("--restarted")) ?? (StopOlder() ? Single(wait: true) : null);
-        if (single == null) { OpenWindow(); return; }
+        if (single == null) { Server.TellRunning(); OpenWindow(); return; }
         if (Store.Cur.Admin && !elevated && !Environment.IsPrivilegedProcess && Elevate("--admin " + string.Join(' ', args)) != null) return;
 
         if (args.Contains("--driver") && Pc.DriverMissing) Pc.InstallDriver();
@@ -131,7 +131,7 @@ static class Program
     /// to: where the main window goes, a page or a part of the settings. A window that is already open comes to the front, no second one.
     public static void OpenWindow(string? page = null, string? to = null)
     {
-        if (page == null && to != null) Server.Goto(to);
+        if (page == null) Server.Goto(to ?? "home");
         if (ToFront(page)) return;
         var url = $"http://127.0.0.1:{Server.Port}/{(page == null ? "" : "p/" + Uri.EscapeDataString(page))}?t={Store.Cur.Token}{(to == null ? "" : "#" + to)}";
         // Edge is part of Windows and shows the page as a plain app window.

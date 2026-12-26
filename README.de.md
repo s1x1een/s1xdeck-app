@@ -18,7 +18,7 @@ Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Window
 - **Claude Code:** deine Chats am Handy lesen und schreiben, sehen was Claude gerade macht, erlauben oder ablehnen. Das Limit deines Abos im Blick.
 - **So viele Knöpfe, wie du willst**, in jeder Größe, mit eigenen Bildern und mehreren Aktionen. Auch über Tasten am PC, zum Beispiel den Nummernblock. Einmal Rechtsklick wählt schnell aus, zweimal bearbeitet. Am Handy antippen, ziehen und vergrößern.
 - **Seiten verschicken:** oben auf eine Seite lange drücken oder Rechtsklick, dann als Code oder Datei an Freunde. Programme, Geräte und Tasten von deinem PC gehen nicht mit, und wer sie einfügt, sieht vorher, was jeder Knopf macht.
-- **Mehrere Handys**, jedes mit eigenem Dashboard. Android geht auch am Kabel ohne WLAN, so viele Handys, wie du Anschlüsse hast. Die App merkt sich mehrere PCs. Dein Deck als Datei speichern und auf einem anderen PC laden.
+- **Mehrere Handys**, jedes mit eigenem Dashboard und eigener Wahl, womit s1xdeck sich öffnet. Android geht auch am Kabel ohne WLAN, so viele Handys, wie du Anschlüsse hast. Die App merkt sich mehrere PCs. Dein Deck als Datei speichern und auf einem anderen PC laden.
 - **In der Windows-Taskleiste und über dem Spiel:** verbundene Handys, Temperatur, Auslastung, Lautstärke. Rechtsklick darauf für alles Wichtige, ohne ein Fenster zu öffnen.
 - **Bildschirm aus, PC läuft weiter:** Musik pausiert, Ton stumm, der PC arbeitet weiter. Eine Taste, die Maus oder der Knopf am Handy holt alles zurück.
 - **Weihnachts-Edition** von Dezember bis Februar: Schnee, Lichterkette und Mützen überall. In den Einstellungen ausschaltbar.

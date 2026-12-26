@@ -14,7 +14,7 @@ const powershell = script => execFileSync("powershell", ["-NoProfile", "-NonInte
 /** The process itself, not only its server, which closes earlier. */
 const alive = () => process.platform === "win32" ? execSync('tasklist /FI "IMAGENAME eq s1xdeck.exe"').includes("s1xdeck.exe")
   : fetch("http://127.0.0.1:7619/").then(() => true, () => false);
-const windows = exe => process.platform === "win32" ? spawn(exe) : spawn(process.env.S1XDECK_WINE ?? "wine", [exe], { stdio: "ignore" });
+const windows = (exe, ...args) => process.platform === "win32" ? spawn(exe, args) : spawn(process.env.S1XDECK_WINE ?? "wine", [exe, ...args], { stdio: "ignore" });
 
 /** A phone (LAN address) or the PC window (127.0.0.1), without a browser. */
 async function connect(host) {

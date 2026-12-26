@@ -113,6 +113,7 @@ const served = [], pages = {
     assert(there("s1xdeck Details: Verbundene Handys, Test-Handy"), "Name beim Drüberfahren: " + windows().filter(n => /s1xdeck/.test(n)));
     ps(`$r = (Find 's1xdeck Taskleiste').Current.BoundingRectangle; [W.M]::SetCursorPos($r.X + $r.Width - 14, $r.Y + $r.Height / 2); Start-Sleep -m 900; Shot 'taskleiste-ram'; [W.M]::mouse_event(2, 0, 0, 0, 0); [W.M]::mouse_event(4, 0, 0, 0, 0)`);
     await until(() => me.goto?.to === "pc", "RAM führt zur PC-Seite: " + JSON.stringify(me.goto));
+    me.goto = null; spawn(installed, [], { env }); await until(() => me.goto?.to === "home", "vom Desktop geöffnet: Startbildschirm", 25000);
     await wait(2500);
     assert.equal(main(), before, "kein neues Fenster");
     ps("Shot 'taskleiste-klick'");

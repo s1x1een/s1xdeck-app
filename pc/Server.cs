@@ -38,6 +38,12 @@ static class Server
     public static int Phones => clients.Keys.Count(c => !c.Local);
     public static List<string> PhoneNames => [.. clients.Keys.Where(c => !c.Local).Select(c => c.Name ?? "Handy").Order()];
     /// Tells the main window on this PC what to show.
+    /// This is a second start, from the desktop or the start menu. The one that runs already shows what it opens with.
+    public static void TellRunning()
+    {
+        try { using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) }; http.PostAsync($"http://127.0.0.1:{Port}/home?t={Store.Cur.Token}", null).GetAwaiter().GetResult().Dispose(); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { }
+    }
     public static void Goto(string to) { var bytes = Bytes(new { t = "goto", to }); foreach (var c in clients.Keys.Where(c => c.Main)) c.Out.Writer.TryWrite(bytes); }
     public static string PageTitle(string id) => clients.Keys.FirstOrDefault(c => c.Local && c.Title?.StartsWith(id + "|") == true)?.Title![(id.Length + 1)..] ?? id;
 
@@ -70,6 +76,7 @@ static class Server
             app.MapGet(path, () => Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, type + (type[0] == 't' ? "; charset=utf-8" : "")));
 
         app.MapPost("/pair", (Delegate)Pair);
+        app.MapPost("/home", (Delegate)((HttpContext c) => { if (!Authed(c)) return Results.Unauthorized(); Goto("home"); return Results.Ok(); }));
         // Like the shout in the WLAN, for phones on the cable: proves that this is the PC they know.
         app.MapGet("/proof", (string n) => Guid.TryParse(n, out var nonce) ? Results.Text(Proof(Encoding.UTF8.GetBytes("s1xdeck?" + nonce))) : Results.BadRequest());
         app.Map("/ws", Connect);
@@ -270,7 +277,7 @@ static class Server
         notice = Notice(),
         app = new
         {
-            name = Environment.MachineName, cable = Cable.State,
+            name = Environment.MachineName, paired = Store.Cur.Code != null, cable = Cable.State,
             version = Updater.Version, ram = (Environment.WorkingSet >> 20) / 10 * 10, // rounded, or the panel would redraw all the time
             admin = Environment.IsPrivilegedProcess, driverMissing = Pc.DriverMissing, driverProblem = Pc.DriverProblem, claude = ClaudeHook.On,
             dark = Dark.On, phones = Phones, names = PhoneNames, links = Net.Links, mobileData = Net.MobileData, devices, device = Store.Cur.Device, device2 = Store.Cur.Device2, autostart = Program.Autostart, before = File.Exists(Deck.Before),

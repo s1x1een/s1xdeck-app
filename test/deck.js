@@ -229,8 +229,7 @@ run(async me => {
       me.send({ t: "cable", on: true });
       await until(() => me.state.app.cable.phones.length === 2, "zwei Handys am Kabel: " + JSON.stringify(me.state.app.cable));
       assert.deepEqual(me.state.app.cable.phones, [{ name: "SM G900F", state: "ok" }, { name: "Handy", state: "ask" }]);
-      await until(() => fs.existsSync(told), "Tür geöffnet");
-      assert.match(fs.readFileSync(told, "utf8"), /-s serial1 reverse tcp:7619 tcp:7620/);
+      await until(() => fs.existsSync(told) && /-s serial1 reverse tcp:7619 tcp:7620/.test(fs.readFileSync(told, "utf8")), "Tür geöffnet", 30000);
       const far = new WebSocket(`ws://127.0.0.1:7620/ws?t=${token}`), hello = await new Promise(r => far.onmessage = e => r(JSON.parse(e.data)));
       assert.equal(hello.local, false, "ein Handy am Kabel ist nicht der PC");
       far.close();

@@ -190,6 +190,10 @@ if (!isMainThread) serve(...workerData); else (async () => {
   for (let i = 0; !wide(); i++) { assert(i < 4, "Immer quer dreht das Deck"); await tap("Immer quer"); await until(wide, "", 8000).catch(() => { }); }
   stop(); start(); await until(() => desk.phones.size === 1, "nach dem Neustart"); await until(wide, "auch nach dem Neustart quer");
   ok("Immer quer: bleibt quer, auch wenn man das Handy hochkant hält, und merkt es sich");
+  // Left while the settings were open: the next time it opens with the home screen.
+  await leads(/^(Einstellungen|Settings)$/, /^Handys und Geräte/); sh("input keyevent KEYCODE_HOME"); await wait(3000);
+  sh("monkey -p de.s1x.deck -c android.intent.category.LAUNCHER 1"); await wait(3000); await shows("Medal-Clip", 40000); assert(!at(/^Handys und Geräte/), "die Einstellungen sind zu");
+  ok("Wieder geöffnet: Startbildschirm, nicht die Einstellungen");
   const crash = adb("logcat", "-d", "-s", "AndroidRuntime:E").toString().split("\n").filter(l => /de\.s1x\.deck/.test(l));
   assert.deepEqual(crash, []);
   process.exit();
