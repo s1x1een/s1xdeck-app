@@ -247,7 +247,7 @@ const served = [], pages = {
       me.send({ t: "lyrics", spread: false });
       me.send({ t: "lyrics", move: true, look: "dark" });
       await until(() => me.state.lyrics.moving, "verschiebbar");
-      ps(`$r = (Find 's1xdeck Songtext').Current.BoundingRectangle; $x = $r.X + $r.Width / 2; $y = $r.Y + $r.Height / 2; [W.M]::SetCursorPos($x, $y); Start-Sleep -m 200; [W.M]::mouse_event(2, 0, 0, 0, 0); 1..10 | % { [W.M]::SetCursorPos($x + 6, $y - 25 * $_); Start-Sleep -m 30 }; Shot 'songtext-verschieben'; [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -m 400`);
+      ps(`$r = (Find 's1xdeck Songtext').Current.BoundingRectangle; $x = $r.X + $r.Width / 2; $y = $r.Y + $r.Height / 2; [W.M]::SetCursorPos($x, $y); Start-Sleep -m 200; [W.M]::mouse_event(2, 0, 0, 0, 0); 1..10 | % { [W.M]::SetCursorPos($x + 6, $y - 25 * $_); Start-Sleep -m 30 }; Start-Sleep -m 3400 <# the next line comes meanwhile, with another width #>; Shot 'songtext-verschieben'; [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -m 400`);
       assert(config().Lyrics.Y != null, "Platz gemerkt");
       assert(there("s1xdeck Raster"), "Raster beim Verschieben");
       const middle = +ps("Add-Type -A System.Windows.Forms; [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2");

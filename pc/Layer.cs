@@ -116,7 +116,14 @@ abstract class Floating : Layer
     protected void Place(Bitmap? picture, int x, int y, Rectangle screen)
     {
         var size = picture?.Size ?? Size;
-        var at = Grabbed != null ? Location : new(Math.Clamp(x - size.Width / 2, screen.Left, Math.Max(screen.Left, screen.Right - size.Width)), Math.Clamp(y, screen.Top, Math.Max(screen.Top, screen.Bottom - size.Height)));
+        Point at;
+        if (Grabbed is { } from)
+        {
+            // The next line of the song while it is being dragged: the middle stays, and stays under the hand.
+            var wider = size.Width / 2 - Width / 2;
+            (at, Grabbed) = (new(Left - wider, Top), new(from.X + wider, from.Y));
+        }
+        else at = new(Math.Clamp(x - size.Width / 2, screen.Left, Math.Max(screen.Left, screen.Right - size.Width)), Math.Clamp(y, screen.Top, Math.Max(screen.Top, screen.Bottom - size.Height)));
         if (Moving && Grabbed == null) (grid ??= new()).Show(screen, null, null);
         if (picture != null) Draw(picture, at);
         if (!Visible) Show();
