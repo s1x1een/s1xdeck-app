@@ -36,7 +36,7 @@ jobs:
           timeout 120 "$ANDROID_HOME/platform-tools/adb" wait-for-device || { cat /tmp/emulator.log; exit 1; }
           timeout 300 bash -c "until [ \"\$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
           "$ANDROID_HOME/platform-tools/adb" shell "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; settings put system system_locales de-DE"
-          "$ANDROID_HOME/platform-tools/adb" shell pm disable-user --user 0 com.google.android.gms || true
+          "$ANDROID_HOME/platform-tools/adb" shell "pm disable-user --user 0 com.google.android.gms; pm disable-user --user 0 com.google.android.googlequicksearchbox; settings put global heads_up_notifications_enabled 0" || true
           # Android is still busy with itself after that.
           sleep 30
       - run: PATH="$ANDROID_HOME/platform-tools:$PATH" node test/android.js dist/s1xdeck.apk bilder

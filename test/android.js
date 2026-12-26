@@ -62,7 +62,7 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   await wait(5000); // the pictures of the winter come after the tiles
   shot("app-deck");
   console.log("  Browser-Teil:", /versionName=(\S+)/.exec(sh("dumpsys package com.android.webview") + sh("dumpsys package com.android.chrome"))?.[1], page().join("\n") || "keine Fehler");
-  assert(screen().filter(n => /^(Live gehen|Medal-Clip|Weiter|Mikro überall)$/.test(n[0])).length === 4, "Kacheln sind zu sehen: " + JSON.stringify(screen()));
+  await until(() => screen().filter(n => /^(Live gehen|Medal-Clip|Weiter|Mikro überall)$/.test(n[0])).length === 4, "Kacheln sind zu sehen", 60000);
   assert(!page().some(l => /Uncaught/.test(l)), "Fehler auf der Seite");
   console.log("  heißt:", desk.said.find(m => m.t === "iam").name);
   ok("QR-Code öffnet die App und verbindet ohne Tippen");
