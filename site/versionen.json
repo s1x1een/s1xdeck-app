@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.3",
+    "date": "2026-12-26",
+    "de": [
+      "Android-App 1.3.3: Mit mehreren PCs behält jeder seinen eigenen Namen, vorher bekam der alte den vom neuen. Bitte einmal neu laden",
+      "Deine PCs am Handy: Name in einer eigenen Zeile, Knöpfe ordentlich darunter"
+    ],
+    "en": [
+      "Android app 1.3.3: with several PCs each one keeps its own name, before the old one took that of the new one. Please download it once again",
+      "Your PCs on the phone: the name on a line of its own, the buttons tidy below"
+    ]
+  },
+  {
     "version": "1.3.2",
     "date": "2026-12-26",
     "bilder": [
@@ -10,14 +22,14 @@
       "Kamera: Tippen zeigt alle Kameras vom PC, gedrückt halten schaltet an und aus. Hat OBS noch keine, kommt sie von selbst hinein",
       "Bildschirm aus, PC läuft weiter: Musik pausiert, Ton stumm, der PC arbeitet weiter. Eine Taste holt alles zurück. Der Knopf liegt auf der Seite PC",
       "Herzen ohne Lücken: Emojis kommen in WhatsApp jetzt am Stück an",
-      "Android-App 1.3.2: Benachrichtigung mit Symbolen und Zahlen in einer Reihe, aufgeklappt mit Balken. Behoben: In 1.3.0 fehlten die Benachrichtigung und die Liste der PCs. Bitte einmal neu laden",
+      "Android-App 1.3.2: Benachrichtigung mit Symbolen und Zahlen in einer Reihe, aufgeklappt mit Balken. Behoben: In 1.3.0 fehlten die Benachrichtigung und die Liste der PCs.",
       "Knöpfe vor dem Mond sind besser zu lesen"
     ],
     "en": [
       "Camera: a tap shows all cameras of the PC, holding switches on and off. If OBS has none yet, it is added by itself",
       "Screen off, PC keeps running: music pauses, sound is muted, the PC goes on working. Any key brings everything back. The button is on the page PC",
       "Hearts without gaps: emojis now arrive in WhatsApp in one piece",
-      "Android app 1.3.2: notification with symbols and numbers in one row, unfolded with bars. Fixed: in 1.3.0 the notification and the list of PCs were missing. Please download it once again",
+      "Android app 1.3.2: notification with symbols and numbers in one row, unfolded with bars. Fixed: in 1.3.0 the notification and the list of PCs were missing.",
       "Buttons in front of the moon are easier to read"
     ]
   },

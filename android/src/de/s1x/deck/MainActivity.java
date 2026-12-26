@@ -294,6 +294,7 @@ public class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setText(pc.name);
+        input.setSelectAllOnFocus(true); // typing replaces the old name
         ask(text("Wie soll dieser PC heißen?", "What should this PC be called?"), null, input, text("Speichern", "Save"), () -> { pc.call(input.getText().toString()); pcs.save(); showKnown(); });
     }
 

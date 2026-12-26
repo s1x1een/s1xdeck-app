@@ -288,6 +288,8 @@ aside.big { grid-area: 1 / 1 / -1 / -1; z-index: 4; width: auto; height: auto; m
 .part a.main { display: inline-flex; }
 .pc { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pc b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pc:has(button) b { flex-basis: 100%; } /* a name like DESKTOP-AB12CDE gets a line of its own */
+.pc button { flex: 1; padding-inline: 6px; }
 .pc span { color: var(--soft); }
 .phone b { color: var(--text); }
 .saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 4px 0 12px; }

@@ -39,7 +39,7 @@ function serve(name, port, host, code) {
 
 /** What is on the screen: [text, x, y]. */
 const screen = () => [...sh("uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; cat /data/local/tmp/ui.xml").matchAll(/<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)].map(m => [m[1] || m[2], (+m[3] + +m[5]) / 2, (+m[4] + +m[6]) / 2]).filter(n => n[0]);
-const at = text => screen().find(n => text instanceof RegExp ? text.test(n[0]) : n[0] === text);
+const at = text => screen().find(n => text instanceof RegExp ? text.test(n[0]) : n[0].toLowerCase() === text.toLowerCase()); // some Androids write the buttons of a dialog in capitals
 const shows = (text, ms) => until(() => at(text), "zu sehen: " + text, ms);
 const tap = async text => { await shows(text); const [, x, y] = at(text); sh(`input tap ${x} ${y}`); };
 // This emulator paints about one picture a second and loses a tap now and then.
@@ -149,8 +149,8 @@ if (!isMainThread) serve(...workerData); else (async () => {
   shot("app-suche");
   await hold("LAPTOP");
   await tap("Name geben");
-  await wait(500);
-  sh("input keyevent KEYCODE_MOVE_END"); sh("input keyevent " + Array(12).fill(67).join(" ")); sh("input text Sofa");
+  await wait(1500);
+  sh("input text Sofa"); // replaces the old name
   await tap("Speichern");
   await shows("Sofa");
   await tap("USB-Kabel");
