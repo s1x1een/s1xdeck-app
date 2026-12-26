@@ -18,6 +18,7 @@ function cut(file, each) {
 const { sha256, ...program } = cut(exe, 24 << 20), videos = {};
 for (const f of fs.readdirSync("public/video")) { videos["/video/" + f] = cut(fs.readFileSync("public/video/" + f), 2 << 20); fs.rmSync("out/video/" + f); }
 fs.writeFileSync("out/videos.json", JSON.stringify(videos));
+const fresh = html => html.replace(/\/video\/\w+\.mp4/g, at => `${at}?v=${videos[at].sha256.slice(0, 8)}`); // or a browser shows the old one for an hour
 fs.writeFileSync("out/version.json", JSON.stringify({ version, sha256, ...program, news: (({ de, en }) => ({ de, en }))(all.find(v => v.version === version) ?? (() => { throw new Error("versionen.json kennt " + version + " nicht"); })()) }));
 console.log(version, exe.length, sha256);
 // Every section has an address of its own in both languages. Discord, WhatsApp and so on show its title and picture when someone sends it.
@@ -51,7 +52,7 @@ for (const lang of ["en", "de"]) for (const [id, s] of Object.entries(sections))
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1080">` : ""}`;
-  fs.writeFileSync(`out${ways[lang][id] === "/" ? "/index" : ways[lang][id]}.html`, page.replace('<html lang="en">', `<html lang="${lang}" data-ort="${id}">`).replace("<!--KOPF-->", () => head).replace("<!--FUNKTIONEN-->", () => can));
+  fs.writeFileSync(`out${ways[lang][id] === "/" ? "/index" : ways[lang][id]}.html`, fresh(page.replace('<html lang="en">', `<html lang="${lang}" data-ort="${id}">`).replace("<!--KOPF-->", () => head).replace("<!--FUNKTIONEN-->", () => can)));
 }
 fs.writeFileSync("out/wege.js", "const WEGE = " + JSON.stringify({ ...ways, titel: Object.fromEntries(["en", "de"].map(l => [l, Object.fromEntries(Object.entries(sections).map(([id, s]) => [id, s[l][1]]))])) }) + ";\n");
 JS
