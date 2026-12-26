@@ -1,7 +1,7 @@
 {
   "top": [
     {
-      "zeichen": "🔴",
+      "zeichen": "radio",
       "de": [
         "Live gehen mit einem Tipp",
         "Die Aufnahme startet gleich mit."
@@ -12,7 +12,7 @@
       ]
     },
     {
-      "zeichen": "🎬",
+      "zeichen": "clapperboard",
       "de": [
         "Szenen wechseln",
         "Als Liste oder ein Knopf je Szene."
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "zeichen": "📷",
+      "zeichen": "switch-camera",
       "de": [
         "Kameras wechseln",
         "Fullcam, Reaction oder klein, im Stream und in Discord."
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "zeichen": "🎧",
+      "zeichen": "headphones",
       "de": [
         "Discord steuern",
         "Mikro, Ton, Kamera, Bildschirm, auflegen."
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "zeichen": "🎚️",
+      "zeichen": "sliders-vertical",
       "de": [
         "Mischpult",
         "Ein Regler für jedes Programm, so sortiert wie du willst."
@@ -56,7 +56,7 @@
       ]
     },
     {
-      "zeichen": "💬",
+      "zeichen": "message-circle",
       "de": [
         "Ein Live-Chat",
         "Twitch, YouTube und TikTok zusammen."
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "zeichen": "🎵",
+      "zeichen": "music",
       "de": [
         "Songtext über dem Spiel",
         "Zeile für Zeile, Karaoke oder Wörter."
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "zeichen": "🧩",
+      "zeichen": "puzzle",
       "de": [
         "Eigene Overlays",
         "Pro Spiel speichern und als Code teilen."
@@ -89,7 +89,7 @@
       ]
     },
     {
-      "zeichen": "🤖",
+      "zeichen": "bot",
       "de": [
         "Claude Code am Handy",
         "Mitlesen, antworten, erlauben, Limit sehen."
@@ -100,7 +100,7 @@
       ]
     },
     {
-      "zeichen": "🔊",
+      "zeichen": "image",
       "de": [
         "Eigene Sounds und Bilder",
         "So viele Knöpfe, wie du willst."
@@ -111,7 +111,7 @@
       ]
     },
     {
-      "zeichen": "📊",
+      "zeichen": "chart-column",
       "de": [
         "CPU, GPU, RAM, Temperatur",
         "Am Handy, in der Taskleiste, über dem Spiel."
@@ -122,7 +122,7 @@
       ]
     },
     {
-      "zeichen": "🎄",
+      "zeichen": "tree-pine",
       "de": [
         "Weihnachts-Edition",
         "Mit Schnee, Lichterkette und Mützen."

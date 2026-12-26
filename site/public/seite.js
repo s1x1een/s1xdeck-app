@@ -48,9 +48,9 @@ addEventListener("DOMContentLoaded", async () => {
   document.querySelector(".flocke").onclick = () => winterSetzen(!istWinter());
   spass(wurzel, istWinter);
 
-  const geraet = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "pc";
-  document.querySelector(`[data-geraet=${geraet}]`).classList.add("deins");
-  if (geraet !== "pc") {
+  document.querySelector(`[data-geraet=${geraet === "mac" ? "pc" : geraet}]`).classList.add("deins");
+  addEventListener("click", e => { const [, art] = /\.(apk|exe)$/.exec(e.target.closest?.("a")?.pathname) ?? []; if (art) danach(art); });
+  if (geraet !== "pc" && geraet !== "mac") {
     const mein = document.getElementById("mein");
     if (geraet === "android") mein.href = "/s1xdeck.apk"; else { mein.dataset.zu = "download"; mein.href = WEGE[wurzel.lang].download; }
     mein.firstElementChild.textContent = geraet === "android" ? "Für Android laden" : "So geht es am iPhone";
@@ -75,14 +75,34 @@ addEventListener("DOMContentLoaded", async () => {
   const zahl = s => s.split(".").reduce((n, p) => n * 1000 + +p, 0), alle = await (await fetch("/versionen.json")).json();
   const titel = { pc: ["Startseite", "Start page"], "pc-overlays": ["Eigene Overlays", "Your own overlays"], "pc-mischpult": ["Mischpult", "Mixer"], "pc-settings": ["Einstellungen", "Settings"], "pc-chat": ["Rechtsklick auf eine Person im Chat", "Right-click a person in the chat"], "pc-song": ["Spotify im Stream einstellen", "Setting up Spotify in the stream"] };
   const zwei = (tag, props, de, en) => [[de, "de"], [en, "en"]].map(([text, lang]) => { const e = make(tag, { ...props, textContent: text }); e.lang = lang; return e; });
-  document.querySelector(".liste").append(...alle.map(e => {
+  const [neue, alte] = [[], []];
+  for (const e of alle) {
     const stand = Math.sign(zahl(e.version) - zahl(v.version)), tag = new Date(e.date + "T12:00:00");
     const [de, en] = stand > 0 ? ["Vorschau, kommt als Nächstes", "Preview, coming next"] : stand ? ["de", "en-GB"].map(l => tag.toLocaleDateString(l, { day: "numeric", month: "long", year: "numeric" })) : ["Aktuell zum Laden", "Current download"];
     const neu = ["de", "en"].map(l => { const u = make("ul", {}, ...e[l].map(t => make("li", { textContent: t }))); u.lang = l; return u; });
-    return make("article", { className: stand > 0 ? "vorschau" : stand ? "" : "aktuell" }, make("div", {}, make("h3", { textContent: e.version }), ...zwei("p", { className: "klein" }, de, en)), make("div", {}, ...neu, ...e.bilder ? [make("div", { className: "bilder" }, ...e.bilder.flatMap(n => bild(n, ...titel[n] ?? bilder.find(b => b[0] === n).slice(1))))] : []));
-  }));
+    (stand >= 0 ? neue : alte).push(make("article", { className: stand > 0 ? "vorschau" : stand ? "" : "aktuell" }, make("div", {}, make("h3", { textContent: e.version }), ...zwei("p", { className: "klein" }, de, en)), make("div", {}, ...neu, ...e.bilder ? [make("div", { className: "bilder" }, ...e.bilder.flatMap(n => bild(n, ...titel[n] ?? bilder.find(b => b[0] === n).slice(1))))] : [])));
+  }
+  // The newest one is what people look for. The others open on a click, and close at the end of the list too.
+  const mal = (de, en, cls) => zwei("span", { className: cls }, de, en), archiv = make("details", { className: "alles archiv" }, make("summary", { className: "neben" }, ...mal("Alte Versionen anzeigen", "Show old versions", "zu"), ...mal("Alte Versionen ausblenden", "Hide old versions", "auf")),
+    ...alte, make("button", { className: "neben", onclick: () => { archiv.firstElementChild.scrollIntoView({ block: "center", behavior: "instant" }); archiv.open = false; } }, ...mal("Alte Versionen ausblenden", "Hide old versions", "")));
+  document.querySelector(".liste").append(...neue, archiv);
+  auftritte();
   dispatchEvent(new Event("inhalt"));
 });
+/** Everything comes in when it is scrolled to, each kind in its own way and at its own pace (see "Auftritte" in the style). Without this script, or for people who want no movement, it simply stands there. */
+function auftritte() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const seher = new IntersectionObserver(alle => { for (const { isIntersecting, target } of alle) if (isIntersecting) { target.classList.add("da"); seher.unobserve(target); } }, { rootMargin: "0px 0px -7% 0px" });
+  const arten = { "main h2, body > section h2": "wischt", ".koennen li": "poppt", ".geraete article": "steigt", ".deck button": "faellt", ".reihe figure": "kippt", ".aktuell li": "gleitet", ".liste .bilder figure": "steigt", ".archiv article:nth-of-type(odd)": "links", ".archiv article:nth-of-type(even)": "rechts", ".fragen > *": "gleitet", ".kanaele a": "poppt" };
+  for (const [wer, art] of Object.entries(arten)) for (const e of document.querySelectorAll(wer)) {
+    if (e.getBoundingClientRect().top < innerHeight && e.getClientRects().length) continue; // already seen, must not vanish again
+    e.style.setProperty("--n", [...e.parentNode.children].indexOf(e) % 8);
+    e.classList.add("auftritt", art);
+    // Afterwards the way is free for what happens under the mouse.
+    e.addEventListener("animationend", a => a.target === e && e.classList.remove("auftritt", art, "da"), { once: true });
+    seher.observe(e);
+  }
+}
 const make = (tag, props, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
 
 /** The same moment in both videos, in seconds: [German, English]. The two are spoken at a different pace. */
@@ -159,24 +179,48 @@ function film(kasten) {
   zeigen();
 }
 
+const PAKET = `<svg viewBox="0 0 70 110" fill="none" stroke-linecap="round"><path d="M5 34C5 14 18 3 35 3s30 11 30 31c-7-6-13-6-20 0-7-6-13-6-20 0-7-6-13-6-20 0Z" fill="#fff"/><path d="M25 34C25 16 29 4 35 3c-17 0-30 11-30 31 7-6 13-6 20 0Zm20 0C45 16 41 4 35 3c17 0 30 11 30 31-7-6-13-6-20 0Z" fill="#e0243b"/><path d="M5 34l24 44M25 34l7 44M45 34l-7 44M65 34L41 78" stroke="#e9e3d6" stroke-width="1.2"/><rect x="19" y="78" width="32" height="28" rx="3" fill="FARBE"/><path d="M35 78v28M19 90h32" stroke="#ffe08a" stroke-width="5"/><path d="M35 78c-9-10-16-2-7 0Zm0 0c9-10 16-2 7 0Z" fill="#ffe08a"/></svg>`;
+
+const geraet = /iPhone|iPad|iPod/.test(navigator.userAgent) ? "ios" : /Android/.test(navigator.userAgent) ? "android" : /Windows/.test(navigator.userAgent) ? "pc" : "mac"; // mac: everything it does not run on
+/** The file for this device, at once. Where there is none, it says what to do instead. */
+function herunter() {
+  const datei = { android: "/s1xdeck.apk", pc: "/s1xdeck-Setup.exe" }[geraet];
+  if (datei) make("a", { href: datei, download: "" }).click();
+  danach({ android: "apk", pc: "exe" }[geraet] ?? geraet);
+}
+/** What comes after a download, while it runs. */
+function danach(art) {
+  const [de, en] = {
+    apk: [["s1xdeck.apk wird geladen", "Datei öffnen und das Installieren erlauben.", "Am PC s1xdeck.pages.dev öffnen und dort das Programm laden.", "In der App den QR-Code vom PC scannen. Fertig."], ["Downloading s1xdeck.apk", "Open the file and allow the installation.", "Open s1xdeck.pages.dev on your PC and get the program there.", "Scan the QR code of the PC in the app. Done."]],
+    exe: [["s1xdeck-Setup.exe wird geladen", "Datei öffnen. Warnt Windows: „Weitere Informationen“, dann „Trotzdem ausführen“.", "In s1xdeck auf das Zahnrad und „Code anzeigen“ klicken.", "Den QR-Code mit dem Handy scannen. Fertig."], ["Downloading s1xdeck-Setup.exe", "Open the file. If Windows warns: “More info”, then “Run anyway”.", "In s1xdeck click the gear and “Show code”.", "Scan the QR code with your phone. Done."]],
+    ios: [["Am iPhone gibt es nichts zu laden", "Zuerst s1xdeck.pages.dev am Windows-PC öffnen und das Programm laden.", "Dort „Code anzeigen“ und den QR-Code mit der Kamera scannen.", "In Safari: Teilen, dann „Zum Home-Bildschirm“. Sieht aus wie eine App."], ["Nothing to download on the iPhone", "First open s1xdeck.pages.dev on the Windows PC and get the program.", "Press “Show code” there and scan the QR code with the camera.", "In Safari: Share, then “Add to Home Screen”. Looks like an app."]],
+    mac: [["s1xdeck braucht einen Windows-PC", "Öffne diese Seite dort und lade das Programm.", "Am Handy läuft es mit Android als App und am iPhone in Safari."], ["s1xdeck needs a Windows PC", "Open this page there and get the program.", "On the phone it runs as an app on Android and in Safari on the iPhone."]],
+  }[art];
+  document.querySelector(".danach")?.remove();
+  const karte = make("aside", { className: "danach" }, ...[[de, "de"], [en, "en"]].map(([[titel, ...schritte], lang]) => { const d = make("div", {}, make("b", { textContent: titel }), make("ol", {}, ...schritte.map(textContent => make("li", { textContent })))); d.lang = lang; return d; }), make("button", { textContent: "×", ariaLabel: "Schließen / Close", onclick: () => karte.remove() }));
+  karte.setAttribute("role", "status");
+  document.body.append(karte);
+}
+
 /** The deck that controls this page, and the snowman. */
 function spass(wurzel, istWinter) {
   const kurz = (name, ms) => { wurzel.classList.add(name); clearTimeout(kurz[name]); kurz[name] = setTimeout(() => wurzel.classList.remove(name), ms); };
   const farben = ["", "#1d8f4e", "#2468d6", "#7c3fe0", "#d9630f"], tut = {
     sturm() { winterSetzen(true); kurz("sturm", 9000); },
     santa() {
-      const flug = make("div", { className: "santa", textContent: "🦌🦌🦌🛷🎅🎁" });
-      flug.setAttribute("aria-hidden", "true");
-      flug.style.top = 12 + Math.random() * 45 + "vh";
-      document.body.append(flug);
-      setTimeout(() => flug.remove(), 7500);
+      const hoch = 10 + Math.random() * 30, flug = make("div", { className: "santa" }, make("div", {}, make("img", { src: "/santa.svg", alt: "" })));
+      flug.style.top = hoch + "vh";
+      // On its way it drops presents. They sail down on parachutes.
+      const pakete = [.3, .52, .74].map((wo, i) => { const p = make("div", { className: "paket", innerHTML: PAKET.replaceAll("FARBE", ["#1f9d5b", "#2f6fe0", "#7c3fe0"][i]) }); p.style.cssText = `left:${wo * 100}vw;top:${hoch + 8}vh;animation-delay:${1.6 + 5.4 * wo}s`; return p; });
+      document.body.append(flug, ...pakete);
+      for (const e of [flug, ...pakete]) { e.setAttribute("aria-hidden", "true"); setTimeout(() => e.remove(), 14000); }
     },
     glocken() { klingeln(); },
     party() { kurz("party", 7000); },
     farbe() { const jetzt = farben.indexOf(wurzel.style.getPropertyValue("--rot")); const f = farben[(Math.max(0, jetzt) + 1) % farben.length]; f ? wurzel.style.setProperty("--rot", f) : wurzel.style.removeProperty("--rot"); },
     sprache() { document.querySelector(`[data-lang=${wurzel.lang === "de" ? "en" : "de"}]`).click(); },
     winter() { winterSetzen(!istWinter()); },
-    laden() { hin("download"); },
+    laden: herunter,
   };
   for (const b of document.querySelectorAll("[data-tut]")) b.onclick = () => { navigator.vibrate?.(15); tut[b.dataset.tut](); };
 

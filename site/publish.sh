@@ -27,7 +27,9 @@ const way = (lang, word) => (lang === "de" ? "/de" : "") + (word ? "/" + word : 
 const ways = Object.fromEntries(["en", "de"].map(l => [l, Object.fromEntries(Object.entries(sections).map(([id, s]) => [id, way(l, s[l][0])]))]));
 fs.mkdirSync("out/de");
 const list = JSON.parse(fs.readFileSync("funktionen.json")), two = (de, en) => `<span lang="de">${safe(de)}</span><span lang="en">${safe(en)}</span>`, more = list.mehr.reduce((n, g) => n + g.liste.length, 0);
-const can = `<ul class="koennen">${list.top.map(f => `<li><i aria-hidden="true">${f.zeichen}</i><b>${two(f.de[0], f.en[0])}</b>${two(f.de[1], f.en[1])}</li>`).join("")}</ul>
+// The symbols are those of the program (Lucide), and two of our own.
+const signs = JSON.parse(fs.readFileSync("symbole.json")), sign = name => signs[name] ? `<svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true">${signs[name]}</svg>` : (() => { throw new Error("symbole.json kennt " + name + " nicht"); })();
+const can = `<ul class="koennen">${list.top.map(f => `<li>${sign(f.zeichen)}<b>${two(f.de[0], f.en[0])}</b>${two(f.de[1], f.en[1])}</li>`).join("")}</ul>
   <details class="alles"><summary class="haupt"><span class="zu">${two(`+ ${more} weitere Funktionen`, `+ ${more} more functions`)}</span><span class="auf">${two("Weniger zeigen", "Show less")}</span></summary>
   <div class="gruppen">${list.mehr.map(g => `<div><h3>${two(g.de, g.en)}</h3><ul>${g.liste.map(f => `<li>${two(f.de, f.en)}</li>`).join("")}</ul></div>`).join("")}</div></details>`;
 for (const lang of ["en", "de"]) for (const [id, s] of Object.entries(sections)) {
@@ -52,7 +54,7 @@ for (const lang of ["en", "de"]) for (const [id, s] of Object.entries(sections))
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="1920">
 <meta property="og:video:height" content="1080">` : ""}`;
-  fs.writeFileSync(`out${ways[lang][id] === "/" ? "/index" : ways[lang][id]}.html`, fresh(page.replace('<html lang="en">', `<html lang="${lang}" data-ort="${id}">`).replace("<!--KOPF-->", () => head).replace("<!--FUNKTIONEN-->", () => can)));
+  fs.writeFileSync(`out${ways[lang][id] === "/" ? "/index" : ways[lang][id]}.html`, fresh(page.replace('<html lang="en">', `<html lang="${lang}" data-ort="${id}">`).replace("<!--KOPF-->", () => head).replace("<!--FUNKTIONEN-->", () => can).replace(/<i data-zeichen="([\w-]+)"><\/i>/g, (_, name) => sign(name))));
 }
 fs.writeFileSync("out/wege.js", "const WEGE = " + JSON.stringify({ ...ways, titel: Object.fromEntries(["en", "de"].map(l => [l, Object.fromEntries(Object.entries(sections).map(([id, s]) => [id, s[l][1]]))])) }) + ";\n");
 JS

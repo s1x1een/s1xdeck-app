@@ -43,7 +43,7 @@ async function serve() {
   ok("Programm kommt vollständig an");
 
   const b = await chromium.launch(local ? { args: ["--no-proxy-server"] } : {});
-  for (const [name, options] of [["PC", { viewport: { width: 1280, height: 860 } }], ["Handy", devices["Pixel 5"]]]) {
+  for (const [name, options] of [["PC", { viewport: { width: 1280, height: 860 }, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" }], ["Handy", devices["Pixel 5"]]]) {
     const p = await (await b.newContext({ ignoreHTTPSErrors: true, ...options })).newPage(), errors = [], asked = [];
     p.on("pageerror", e => errors.push(e.message)); p.on("request", r => r.url().includes("/video/") && asked.push(r.url()));
     await p.goto(url + "/de/video"); await p.waitForTimeout(1500);
@@ -76,6 +76,13 @@ async function serve() {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "nichts ragt heraus");
     // Every version stands there, and every picture exists.
     const versions = JSON.parse(fs.readFileSync(path.join(__dirname, "../site/versionen.json"))).map(v => v.version); await p.waitForSelector("#versions article", { state: "attached" });
+    // Only the newest one is to be seen, the others after a click, and from their end one gets back to the button.
+    const seen = () => p.evaluate(() => [...document.querySelectorAll("#versions h3")].filter(e => e.checkVisibility({ contentVisibilityAuto: true })).length);
+    assert.equal(await seen(), 1); await p.click(".archiv summary"); await p.waitForTimeout(900); assert.equal(await seen(), versions.length);
+    await p.click(".archiv > button"); await p.waitForTimeout(900); assert.equal(await seen(), 1); assert(await p.evaluate(() => { const r = document.querySelector(".archiv summary").getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), "wieder beim Knopf");
+    // The button gets the file for this device, and Santa flies.
+    const [file] = await Promise.all([p.waitForEvent("download"), p.evaluate(() => document.querySelector("[data-tut=laden]").click())]); assert.equal(file.suggestedFilename(), name === "Handy" ? "s1xdeck.apk" : "s1xdeck-Setup.exe"); await file.cancel(); assert(await p.locator(".danach").isVisible());
+    await p.evaluate(() => document.querySelector("[data-tut=santa]").click()); await p.waitForFunction(() => document.querySelector(".santa img")?.naturalWidth > 0 && document.querySelectorAll(".paket").length === 3); await p.click(".danach button");
     assert.deepEqual((await p.locator("#versions article h3").allTextContents()).filter(v => versions.includes(v)), versions);
     assert.deepEqual(await p.evaluate(async () => { const bad = []; for (const src of new Set([...document.images].map(i => i.src))) if (!(await fetch(src)).ok) bad.push(src); return bad; }), [], "alle Bilder da");
     assert.deepEqual(errors, []);
