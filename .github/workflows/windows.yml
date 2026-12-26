@@ -3,7 +3,7 @@ name: Prüfen
 on:
   push:
     branches: [main]
-    paths-ignore: [site/**, android/**, test/android.js, .github/workflows/android.yml, "*.md"]
+    paths-ignore: [site/**, android/**, test/android.js, test/state.json, .github/workflows/android.yml, "*.md"]
   workflow_dispatch:
 permissions:
   contents: read

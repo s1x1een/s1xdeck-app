@@ -3,7 +3,7 @@ name: Handy-App
 on:
   push:
     branches: [main]
-    paths: [android/**, test/android.js, .github/workflows/android.yml]
+    paths: [android/**, test/android.js, test/state.json, .github/workflows/android.yml]
   workflow_dispatch:
     inputs:
       gpu: { description: How the emulator draws, default: swangle_indirect }

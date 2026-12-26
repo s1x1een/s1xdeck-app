@@ -8,7 +8,7 @@ Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Window
 
 ## Was geht
 
-- **Live mit OBS:** ein Knopf startet Stream und Aufnahme und stoppt deine Sounds, ein anderer beendet beides. Alle Szenen als Liste oder je ein Knopf, Kameras und Mikros wechseln. Dein Stream-Schlüssel bleibt in OBS, s1xdeck braucht ihn nie.
+- **Live mit OBS:** ein Knopf startet Stream und Aufnahme und stoppt deine Sounds, ein anderer beendet beides. Alle Szenen als Liste oder je ein Knopf, Mikros wechseln. Der Kamera-Knopf zeigt angetippt alle Kameras vom PC, gehalten schaltet er an und aus. Dein Stream-Schlüssel bleibt in OBS, s1xdeck braucht ihn nie.
 - **Ein Live-Chat** aus Twitch, YouTube und TikTok, am Handy, in einem eigenen Fenster und als durchsichtiges Overlay für den Stream. Rechtsklick auf eine Person: nur ihre Nachrichten zeigen, oder bannen und Timeout in der Ansicht der Plattform.
 - **Musik:** Spotify im Stream als Overlay mit Cover, Lied, Künstler und Restzeit. Songtext auf deinem Bildschirm, auch über dem Spiel: Zeile für Zeile, als Karaoke oder als einzelne Wörter über den ganzen Bildschirm, in sieben Stilen.
 - **Eigene Overlays:** Songtext, Zahlen und Lied unter einem Namen speichern, zum Beispiel eins je Spiel. Mit einem Tipp laden, als Code oder Datei weitergeben. Beim Verschieben hilft ein Raster.
@@ -18,12 +18,13 @@ Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Window
 - **So viele Knöpfe, wie du willst**, in jeder Größe, mit eigenen Bildern und mehreren Aktionen. Auch über Tasten am PC, zum Beispiel den Nummernblock. Einmal Rechtsklick wählt schnell aus, zweimal bearbeitet.
 - **Mehrere Handys**, jedes mit eigenem Dashboard. Android geht auch am Kabel ohne WLAN, so viele Handys, wie du Anschlüsse hast. Die App merkt sich mehrere PCs. Dein Deck als Datei speichern und auf einem anderen PC laden.
 - **In der Windows-Taskleiste und über dem Spiel:** verbundene Handys, Temperatur, Auslastung, Lautstärke. Rechtsklick darauf für alles Wichtige, ohne ein Fenster zu öffnen.
+- **Bildschirm aus, PC läuft weiter:** Musik pausiert, Ton stumm, der PC arbeitet weiter. Eine Taste, die Maus oder der Knopf am Handy holt alles zurück.
 - **Weihnachts-Edition** von Dezember bis Februar: Schnee, Lichterkette und Mützen überall. In den Einstellungen ausschaltbar.
 - Deutsch und Englisch, eigene Farben. Neue Versionen melden sich und installieren sich mit einem Klick.
 
 ## Was nicht geht
 
-- In Discord eine andere Kamera wählen: Das lässt Discord nicht zu. Nimm dort „OBS Virtual Camera“ und wechsle die Szene.
+- In Discord eine andere Kamera wählen: Das lässt Discord nicht zu. Stell dort einmal „OBS Virtual Camera“ ein, dann wechselt der Kamera-Knopf von s1xdeck sie mit.
 - YouTube und TikTok ohne ihre Webseite lesen: Du meldest dich einmal in einem Browserfenster an deinem PC an, und s1xdeck liest den Chat, der dort steht. Ändert sich die Seite, kann das bis zur nächsten Version ausfallen.
 - Über das Internet benutzen. PC und Handy müssen im selben WLAN oder per USB verbunden sein. Die Verbindung ist nicht verschlüsselt (http), also nur im eigenen Netz benutzen.
 

@@ -165,7 +165,7 @@ const served = [], pages = {
     spawn(obsExe, ["--multi", "--disable-shutdown-check", "--disable-updater"], { cwd: path.dirname(obsExe), stdio: "ignore" });
   }
   await part("Song", async () => {
-    const b = await chromium.launch({ headless: false, args: ["--no-proxy-server", "--autoplay-policy=no-user-gesture-required"] }), p = await b.newPage();
+    const b = await chromium.launch({ headless: false, args: ["--no-proxy-server", "--autoplay-policy=no-user-gesture-required"] }), p = await b.newPage({ viewport: null });
     try {
       await p.goto("http://127.0.0.1:7702/musik");
       await wait(4000);
@@ -229,7 +229,7 @@ const served = [], pages = {
       ps("(New-Object -ComObject Shell.Application).MinimizeAll()"); await wait(800); await p.bringToFront(); await size("normal");
       await size("fullscreen");
       await p.evaluate(() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;inset:0;background:url(http://127.0.0.1:7619/night.svg) center bottom/cover,linear-gradient(#0a0f2c,#33184a 60%,#6b2347)"; document.body.append(d); });
-      await wait(1500);
+      await wait(6000); // the hint of the browser how to leave the full screen
       ps("Shot 'songtext'");
       me.send({ t: "lyrics", look: "xmas", font: "Segoe Print", rows: 3 });
       await until(() => me.state.lyrics.look === "xmas" && me.state.lyrics.font === "Segoe Print" && me.state.lyrics.rows === 3, "Weihnachts-Stil");
