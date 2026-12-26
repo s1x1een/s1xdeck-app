@@ -280,6 +280,7 @@ footer { margin-bottom: 26px; padding: 22px clamp(20px, 5vw, 62px); background: 
   section { border-radius: 24px; }
   .wir { flex-direction: column; align-items: flex-start; }
   .reihe img { height: 440px; }
+  .steigt { --takt: 0ms; } /* one below the other: nobody waits for those above */
   .reihe figure:has(.fenster) { order: 1; } /* on a phone the pictures of the phone first */
   .koennen { grid-template-columns: 1fr 1fr; gap: 9px; }
   .koennen li { grid-template-columns: 1fr; gap: 4px; align-content: start; padding: 14px; font-size: .93rem; hyphens: auto; }
