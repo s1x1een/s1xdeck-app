@@ -116,9 +116,11 @@ const start = () => sh("am start -n de.s1x.deck/.MainActivity"), stop = () => sh
   for (let i = 0; i < 6 && !at("+ Weiteren PC verbinden"); i++) { const [w, h] = /(\d+)x(\d+)/.exec(sh("wm size")).slice(1).map(Number); sh(`input swipe ${w / 2} ${h * .7} ${w / 2} ${h * .4} 300`); };
   await tap("+ Weiteren PC verbinden");
   await until(() => couch.seen.some(u => u === "/"), "PC am Kabel gefunden", 40000);
-  await shows(/Mit dem PC verbinden/);
-  const [, x, y] = at("000000") ?? at(/Sechsstelliger/);
-  sh(`input tap ${x} ${y}`); sh("input text 654321"); sh("input keyevent 66");
+  await shows(/^(Mit dem PC verbinden|Connect to the PC)$/); // the language of this phone, no PC has told it another one yet
+  await wait(1500);
+  const field = at("000000") ?? at(/Sechsstelliger|Six/);
+  if (field) sh(`input tap ${field[1]} ${field[2]}`); // it has the cursor anyway
+  sh("input text 654321"); sh("input keyevent 66");
   await until(() => couch.phones.size === 1, "am Kabel gekoppelt");
   ok("Zweiter PC über das Kabel (adb reverse) gefunden und gekoppelt");
 
