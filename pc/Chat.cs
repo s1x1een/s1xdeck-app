@@ -101,6 +101,8 @@ static class Chat
         Server.Broadcast(said);
         Stage.Send("chat", said);
         Poll.Heard(platform, platform == "twitch" ? mark : name, parts);
+        Speech.Heard(name, parts);
+        if (parts is [JsonValue only] && only.TryGetValue<string>(out var words)) Auto.Happened("chat", 1, words.Trim(), name);
     }
 
     /// Banning, timeouts and so on: every platform has its own view for that, and it knows whether the user may.

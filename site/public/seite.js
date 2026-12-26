@@ -92,7 +92,7 @@ addEventListener("DOMContentLoaded", async () => {
 
   // Newer than what one can download: a preview.
   const zahl = s => s.split(".").reduce((n, p) => n * 1000 + +p, 0), alle = await (await fetch("/versionen.json")).json();
-  const titel = { pc: ["Startseite", "Start page"], "pc-stream": ["Stream-Overlays: Beispielbild", "Stream overlays: sample picture"], twitch: ["Twitch-Knöpfe", "Twitch buttons"], "pc-overlays": ["Eigene Overlays", "Your own overlays"], "pc-mischpult": ["Mischpult", "Mixer"], "pc-settings": ["Einstellungen", "Settings"], "pc-chat": ["Rechtsklick auf eine Person im Chat", "Right-click a person in the chat"], "pc-song": ["Spotify im Stream einstellen", "Setting up Spotify in the stream"] };
+  const titel = { pc: ["Startseite", "Start page"], "pc-stream": ["Stream-Overlays: Beispielbild", "Stream overlays: sample picture"], twitch: ["Twitch-Knöpfe", "Twitch buttons"], knoepfe: ["Timer, Drehregler, zwei Zustände, Ordner", "Timer, knobs, two states, folders"], "pc-overlays": ["Eigene Overlays", "Your own overlays"], "pc-mischpult": ["Mischpult", "Mixer"], "pc-settings": ["Einstellungen", "Settings"], "pc-chat": ["Rechtsklick auf eine Person im Chat", "Right-click a person in the chat"], "pc-song": ["Spotify im Stream einstellen", "Setting up Spotify in the stream"] };
   const zwei = (tag, props, de, en) => [[de, "de"], [en, "en"]].map(([text, lang]) => { const e = make(tag, { ...props, textContent: text }); e.lang = lang; return e; });
   const [neue, alte] = [[], []];
   for (const e of alle) {

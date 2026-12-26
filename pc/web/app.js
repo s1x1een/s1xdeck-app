@@ -35,6 +35,12 @@ const ACTIONS = {
   medal: { name: "Medal-Clip speichern", icon: "i:scissors", label: "Medal-Clip", make: { keys: "F8" } },
   lyrics: { name: "Songtext auf dem Bildschirm an/aus", icon: "i:type", label: "Songtext", make: { mode: "toggle" } },
   timer: { name: "Countdown starten (Overlay, Stream, Kachel)", icon: "i:timer", label: "Countdown", make: { mode: "toggle", minutes: 5 } },
+  panic: { name: "Panik: Mikro stumm, Kamera aus, Pause-Szene", icon: "i:shield-alert", label: "Panik", make: { name: "" } },
+  speak: { name: "Vorlesen: Text, Chat, Stopp", icon: "i:speech", label: "Vorlesen", make: { mode: "say", text: "" } },
+  watch: { name: "Timer oder Stoppuhr auf dem Knopf", icon: "i:timer", label: "Stoppuhr", make: { mode: "up", minutes: 5 } },
+  filter: { name: "Filter in OBS an/aus", icon: "i:sliders-horizontal", label: "Filter", make: { name: "", mode: "toggle" } },
+  transition: { name: "Szenen-Übergang in OBS wählen", icon: "i:arrow-left-right", label: "Übergang", make: { name: "" } },
+  studio: { name: "Studio-Modus in OBS", icon: "i:layers", label: "Studio-Modus", make: { mode: "toggle" } },
   stage: { name: "Stream-Overlay steuern (Zähler, Glücksrad, Umfrage …)", icon: "i:monitor", label: "Overlay", make: { name: "", mode: "test", row: 0 } },
   twitch: { name: "Twitch: Titel, Umfrage, Raid, Werbung, Chat …", icon: "i:message-circle", label: "Twitch", make: twitchMake("title") },
   overlay: { name: "Gespeichertes Overlay laden", icon: "i:layers", label: "Overlay", make: { name: "" } },
@@ -51,7 +57,8 @@ const vol = (name, mode) => [{ type: "volume", name, mode }], hotkey = keys => [
 // The choice for a new button: an action from above, or ready to use as [label, icon, actions, hold to press].
 const READY = {
   "Live und OBS": [["Live gehen (mit Aufnahme)", "i:radio", [{ type: "stream", mode: "on" }, { type: "record", mode: "on" }, { type: "stopsounds" }], true],
-    ["Live beenden", "i:square", [{ type: "stream", mode: "off" }, { type: "record", mode: "off" }], true], "record", "scene", "cam", ["Fullcam (noch einmal: zurück)", "i:maximize", [{ type: "view", name: "now", mode: "full" }]], ["Countdown 5 Minuten", "i:timer", [{ type: "timer", mode: "toggle", minutes: 5 }]], ["Reaction (Kamera groß neben dem Bild)", "i:panel-right", [{ type: "view", name: "now", mode: "reaction" }]], "source", "mute", "replay", "vcam"],
+    ["Live beenden", "i:square", [{ type: "stream", mode: "off" }, { type: "record", mode: "off" }], true], "record", "scene", "cam", ["Fullcam (noch einmal: zurück)", "i:maximize", [{ type: "view", name: "now", mode: "full" }]], ["Countdown 5 Minuten", "i:timer", [{ type: "timer", mode: "toggle", minutes: 5 }]], ["Timer (auf dem Knopf)", "i:timer", [{ type: "watch", mode: "down", minutes: 5 }]], ["Stoppuhr (auf dem Knopf)", "i:timer", [{ type: "watch", mode: "up", minutes: 5 }]], "filter", "transition", "studio", ["Vorschau auf Sendung (Studio-Modus)", "i:monitor", [{ type: "studio", mode: "swap" }]], ["Reaction (Kamera groß neben dem Bild)", "i:panel-right", [{ type: "view", name: "now", mode: "reaction" }]], "source", "mute", "replay", "vcam"],
+  "Abläufe, Panik, Vorlesen": [...FLOWS(), "speak", ["Vorlesen stoppen", "i:volume-x", [{ type: "speak", mode: "stop" }]], ["Chat vorlesen an/aus", "i:speech", [{ type: "speak", mode: "chat" }]]],
   "Twitch": twitchReady(),
   "Discord": [["Discord-Cam wechseln (hin und her)", "i:switch-camera", [{ type: "dcamdev", name: "next" }]], "dmute", "ddeaf", "dcam", "dshare", "dleave", "dsound"],
   "Ton und Mikro": ["mic", "micdev", "outdev", ["PC-Ton komplett aus/an", "i:volume-2", vol("master", "toggle")], ["Lauter", "i:volume-2", vol("master", "up")], ["Leiser", "i:volume-1", vol("master", "down")], "volume", "sound", "stopsounds"],
@@ -70,12 +77,12 @@ const WIDGETS = {
 const BOXES = { chat: 4, mixer: 3, cams: 4, scenes: 2 }; // these hold more than one thing to tap, and need so many rows
 // Actions with a state, and what it is called: [on, off].
 const LAMPS = { source: ["An", "Aus"], scene: ["Aktiv", ""], stream: ["Live", "Offline"], record: ["Läuft", "Aus"], vcam: ["An", "Aus"], dcam: ["An", "Aus"], dshare: ["An", "Aus"],
-  mute: ["An", "Stumm"], dmute: ["An", "Stumm"], ddeaf: ["An", "Stumm"], mic: ["An", "Stumm"], volume: ["An", "Stumm"], cam: ["Aktiv", ""], dcamdev: ["Aktiv", ""], view: ["An", "Aus"], micdev: ["Aktiv", ""], outdev: ["Aktiv", ""], overlay: ["Aktiv", ""], lyrics: ["An", "Aus"], timer: ["Läuft", "Aus"], stage: ["Läuft", "Aus"], twitch: ["An", "Aus"], pc: ["An", ""] };
+  mute: ["An", "Stumm"], dmute: ["An", "Stumm"], ddeaf: ["An", "Stumm"], mic: ["An", "Stumm"], volume: ["An", "Stumm"], cam: ["Aktiv", ""], dcamdev: ["Aktiv", ""], view: ["An", "Aus"], micdev: ["Aktiv", ""], outdev: ["Aktiv", ""], overlay: ["Aktiv", ""], lyrics: ["An", "Aus"], timer: ["Läuft", "Aus"], stage: ["Läuft", "Aus"], twitch: ["An", "Aus"], watch: ["Läuft", "Pause"], panic: ["Aktiv", ""], speak: ["An", "Aus"], filter: ["An", "Aus"], transition: ["Aktiv", ""], studio: ["An", "Aus"], pc: ["An", ""] };
 // A button without a name for these asks when it is pressed.
 /** A camera as a button has it stored: what Windows calls it, or OBS in buttons from before. */
 const camera = id => state.cams.find(c => c.id === id || c.also && c.also === id)?.id;
 const CAMS = ["cam", "dcamdev", "view"];
-const CHOICES = { overlay: s => [s.overlays.list.map(name => ({ id: name, name })), s.overlays.now], scene: s => [s.obs.scenes?.map(name => ({ id: name, name })), s.obs.scene], dsound: s => [s.discord.sounds], cam: s => [s.cams, s.obs.cam], view: s => [s.cams, s.obs.cam], dcamdev: s => [s.cams, s.obs.dcamdev], micdev: s => [s.mics, s.mics.find(d => d.main)?.id], outdev: s => [s.outputs, s.outputs.find(d => d.main)?.id] }; // [all, the one in use]
+const CHOICES = { overlay: s => [s.overlays.list.map(name => ({ id: name, name })), s.overlays.now], scene: s => [s.obs.scenes?.map(name => ({ id: name, name })), s.obs.scene], transition: s => [s.obs.transitions?.map(name => ({ id: name, name })), s.obs.transition], dsound: s => [s.discord.sounds], cam: s => [s.cams, s.obs.cam], view: s => [s.cams, s.obs.cam], dcamdev: s => [s.cams, s.obs.dcamdev], micdev: s => [s.mics, s.mics.find(d => d.main)?.id], outdev: s => [s.outputs, s.outputs.find(d => d.main)?.id] }; // [all, the one in use]
 const CROSSED = { "i:mic": "i:mic-off", "i:video": "i:video-off", "i:volume-2": "i:volume-x", "i:headphones": "i:headphone-off" };
 
 let ws, via = "wlan", heard = 0, local = false, pages = [], current = 0, state = null, editing = false, selected = null, panel = "", code = "";
@@ -188,7 +195,9 @@ function picture(icon, cls = "") {
   const e = el("span", { class: cls });
   if (!icon.startsWith("i:")) { e.append(icon); return e; }
   e.className += " glyph";
-  e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon.slice(2)]?.[1] ?? ""}</svg>`;
+  const name = icon.slice(2), d = drawing(name);
+  if (!d) e.dataset.late = name;
+  e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   return e;
 }
 
@@ -246,6 +255,8 @@ function connect() {
     else if (m.t === "toast") toast(m.text);
     else if (m.t === "chat") { if (m.clear) { talk = []; seekPerson(""); } addChat(m.list); }
     else if (m.t === "stage") stageNews(m);
+    else if (m.t === "alarm") ring(m.id);
+    else if (m.t === "rules") { rules = m.list; if (panel === "settings" && section === "auto" && !document.activeElement?.closest("#panel select, #panel input, #panel textarea")) drawSettings(true); }
     else if (m.t === "games") gameField.show?.(m.list);
     else if (m.t === "friends") twitchFriends(m.list);
     else if (m.t === "stageadded") { stageOpen = m.id; if (panel === "settings" && section === "stage") { drawSettings(true); $("scroll").scrollTop = 0; } }
@@ -297,6 +308,7 @@ function setPages(next) {
   draw();
   if (panel === "tile") drawEditor();
   if (panel === "page") drawPage();
+  forget();
 }
 
 let opened = false, told = "", landing = ""; // landing: where this window was opened for
@@ -359,6 +371,7 @@ function save() {
 function savePages() {
   clearTimeout(saveTimer);
   saveTimer = 0;
+  remember(JSON.stringify(pages));
   if (!send({ t: "save", pages })) return; // the next sign of life from the PC tries again
   unsent = false;
   onPc.push(JSON.stringify(pages));
@@ -399,9 +412,10 @@ let swipe;
 $("main").addEventListener("touchstart", e => { swipe = !editing && !only && e.touches.length === 1 && !e.target.closest(".fader, input") ? e.touches[0] : null; }, { passive: true });
 $("main").addEventListener("touchend", e => {
   if (!swipe) return;
-  const to = e.changedTouches[0], dx = to.clientX - swipe.clientX, dy = to.clientY - swipe.clientY, mineAll = pages.filter(mine);
+  const to = e.changedTouches[0], dx = to.clientX - swipe.clientX, dy = to.clientY - swipe.clientY, up = parentOf(page()), mineAll = pages.filter(p => mine(p) && !parentOf(p));
   swipe = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || $("menu").open) return;
+  if (up) return dx > 0 && goTo(pages.indexOf(up)); // out of a folder
   const next = mineAll[mineAll.indexOf(page()) + (dx < 0 ? 1 : -1)];
   if (next) goTo(pages.indexOf(next));
 }, { passive: true });
@@ -446,15 +460,17 @@ function draw() {
   if (!pages[current] || !mine(pages[current])) current = Math.max(0, pages.findIndex(mine));
   const p = page();
   if (only) document.title = `${word(p.name)} – s1xdeck`;
-  $("tabs").replaceChildren(...pages.map((q, i) => mine(q) && el("button", {
-    "aria-current": i === current && "page",
+  const up = parentOf(p), root = rootOf(p);
+  $("tabs").replaceChildren(...[up && el("button", { class: "up", "aria-label": `${tr("Zurück zu")} ${word(up.name)}`, onclick: () => goTo(pages.indexOf(up)) }, "← ", own(p.name)), ...pages.map((q, i) => mine(q) && !parentOf(q) && el("button", {
+    "aria-current": q === root && "page",
     "data-id": q.id,
     onclick: () => { if (held) return; if (i === current && editing) openPanel("page"); else goTo(i); },
     oncontextmenu: e => { e.preventDefault(); if (e.pointerType !== "touch") tabMenu(e, i); },
     onpointerdown: e => dragTab(e, i),
     class: q.color && "tinted", style: q.color && `--tint:${q.color}`,
-  }, q.icon && document.createTextNode(q.icon + " "), own(q.name) || "Seite")).filter(Boolean), editing ? el("button", { class: "add", onclick: e => menu(e, "Neue Seite", ["Leer anfangen", addPage], ["Seite von jemandem einfügen", pasteTab]) }, "+ Seite") : "");
+  }, q.icon && document.createTextNode(q.icon + " "), own(q.name) || "Seite"))].filter(Boolean), editing ? el("button", { class: "add", onclick: e => menu(e, "Neue Seite", ["Leer anfangen", addPage], ...templateItems(), ["Seite von jemandem einfügen", pasteTab]) }, "+ Seite") : "");
   $("tabs").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  showUndo();
   $("edit").setAttribute("aria-pressed", editing);
   $("edit").lastElementChild.textContent = tr(editing ? "Fertig" : "Bearbeiten");
   $("settings").setAttribute("aria-pressed", panel === "settings");
@@ -637,23 +653,28 @@ function redraw(t) {
 }
 
 function drawTile(t) {
+  const b = drawFace(faceOf(t)); // what it looks like now. Taps still belong to the button itself.
+  if (t.two) b.dataset.on = String(isOn(t));
+  return arrange(b, t);
+}
+function drawFace(t) {
   const wide = t.w > t.h, folder = t.w > 1 && t.label && t.icon.startsWith("i:") && t.actions.length === 1 && ["page", "claude"].includes(t.actions[0].type);
   const many = t.widget in BOXES, b = el(many ? "div" : "button", { // buttons do not scroll on iPhones
-    class: ["tile", many && "box " + t.widget, t.color && "tint", editing && "editing", t.id === selected && "selected", folder && "folder", t.fader && "fader" + (wide ? " wide" : "")].filter(Boolean).join(" "),
+    class: ["tile", many && "box " + t.widget, t.color && "tint", editing && "editing", t.id === selected && "selected", folder && "folder", t.fader && (t.knob ? "knob" : "fader" + (wide ? " wide" : ""))].filter(Boolean).join(" "),
     style: "grid-area:" + area(t) + (t.color ? `;--tint:${t.color}` : ""),
     "aria-label": word(t.label) || (ICONS[t.icon.slice(2)]?.[0] ?? t.icon) || WIDGETS[t.widget]?.join(" ") || "Knopf",
   });
-  if (t.fader) b.append(el("div", { class: "fill" }));
+  if (t.fader) b.append(el("div", { class: t.knob ? "dial" : "fill" }));
   if (WIDGETS[t.widget]?.[1]) b.append(el("div", { class: "dial" }));
   const img = t.image && el("img", { src: `/media/${encodeURIComponent(t.image)}?t=${token}`, alt: "", draggable: "false", class: t.small ? "icon" : "full" });
   if (img && !t.small) b.append(img);
-  const text = t.actions.find(a => a.type === "text")?.text, lamp = !t.widget && t.actions.some(a => LAMPS[a.type] && !["up", "down"].includes(a.mode));
+  const text = t.actions.find(a => a.type === "text")?.text, lamp = !t.widget && t.actions.some(a => LAMPS[a.type] && (a.type !== "volume" || !["up", "down"].includes(a.mode)));
   // A plain emoji button needs no extra icon: it shows what it types.
   const icon = t.image ? "" : t.icon || (!t.label && !t.widget && !t.fader ? text : "");
   b.append(el("div", { class: "face" }, t.small && img,
     icon && picture(icon, "icon" + (icon.length > 12 && !icon.startsWith("i:") ? " long" : "")),
     (t.widget || t.fader) && !many && el("div", { class: "value" }), t.widget && !many && el("div", { class: "kind" }),
-    t.label && el("div", { class: "label" }, own(t.label)), lamp && (t.w * t.h > 1 || t.actions.some(running)) && el("div", { class: "kind status" + (t.actions.some(running) ? " count" : "") })));
+    t.label && el("div", { class: "label" }, own(t.label)), lamp && (t.w * t.h > 1 || t.actions.some(running) || t.actions.some(a => a.type === "wait")) && el("div", { class: "kind status" + (t.actions.some(running) ? " count" : "") })));
   if (lamp) b.append(el("div", { class: "lamp" }));
   if (t.widget === "chat") {
     const list = el("div", { class: "chatlist", role: "log", tabindex: editing ? null : 0 }, el("p", { class: "chathint" }));
@@ -662,13 +683,19 @@ function drawTile(t) {
     fillChat(list);
   }
   if (many && t.widget !== "chat") b.append(el("div", { class: "inside" }));
+  return b;
+}
+
+/** What happens when one touches it. */
+function arrange(b, t) {
+  const wide = t.w > t.h, many = t.widget in BOXES;
   if (editing) {
     b.append(el("div", { class: "grip" }));
     b.addEventListener("pointerdown", e => drag(e, t, b));
     b.addEventListener("keydown", e => (e.key === "Enter" || e.key === " ") && select(t));
   }
-  else if (t.fader) slide(b, t, wide);
-  else if (t.actions.length) arm(b, t);
+  else if (t.fader) t.knob ? turn(b, t) : slide(b, t, wide);
+  else if (t.actions.length || special(t)) { if (special(t)) gestures(b, t); arm(b, t); }
   else if (LEADS[t.widget] && !only) b.addEventListener("click", () => lead(LEADS[t.widget]));
   let again; // right click once: choose quickly, twice: edit
   b.addEventListener("contextmenu", e => {
@@ -680,7 +707,7 @@ function drawTile(t) {
     again = setTimeout(() => { again = 0; quick(t, e); }, 280);
   });
   // The same by holding it down, or by two quick taps. A camera is the other way round: a tap shows all of them, holding switches it on or off.
-  if (!editing && !t.hold && !risky(t) && !many && !t.fader) {
+  if (!editing && !t.hold && !risky(t) && !many && !t.fader && !special(t)) {
     let timer, long = false, last = -1e3; // long ago, or the first tap after loading is the second
     b.addEventListener("pointerdown", e => { long = false; if (!e.button) timer = setTimeout(() => { long = true; navigator.vibrate?.(15); if (isCamera(t)) send({ t: "press", id: t.id, pick: "toggle" }); else quick(t, e); }, isCamera(t) ? 400 : 500); });
     for (const n of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(n, () => clearTimeout(timer));
@@ -720,7 +747,7 @@ function fire(t, e) {
   const ask = t.actions.find(a => CHOICES[a.type] && !a.name), share = t.actions.find(a => a.type === "dshare" && !a.name && a.mode !== "off");
   if (ask) return choose1(t, ask, e);
   if (share && state.discord.connected && !state.discord.dshare) { sharing = { t, e }; return send({ t: "windows" }); }
-  if (t.actions.some(a => !["page", "claude"].includes(a.type))) send({ t: "press", id: t.id });
+  if (t.actions.some(a => !["page", "claude"].includes(a.type))) send({ t: "press", id: t.id, on: t.two ? isOn(t) : undefined });
   if (t.actions.some(a => a.type === "claude")) openClaude();
   const to = pages.findIndex(p => t.actions.some(a => a.type === "page" && a.page === p.id));
   if (to >= 0) if (only) send({ t: "window", page: pages[to].id }); else goTo(to);
@@ -781,10 +808,15 @@ function showLevel(b, value) {
 }
 
 /** Actions that have more to say than on and off: a number, or the time that is left. It stands on the smallest button too. */
-const running = a => ["stage", "timer"].includes(a.type) || a.type === "twitch" && ["poll", "raid", "ad"].includes(a.mode);
-const liveText = a => a.type === "twitch" ? twitchLamp(a)[2] : a.type === "stage" ? stageLamp(a)[2] : a.type === "timer" && state.timer > 0 ? short(Math.max(0, Math.ceil(state.timer - (performance.now() - stateAt) / 1000))) : null;
+const running = a => ["stage", "timer", "watch"].includes(a.type) || a.type === "twitch" && ["poll", "raid", "ad"].includes(a.mode);
+const liveText = (a, t) => a.type === "watch" ? watchText(t) : a.type === "twitch" ? twitchLamp(a)[2] : a.type === "stage" ? stageLamp(a)[2] : a.type === "timer" && state.timer > 0 ? short(Math.max(0, Math.ceil(state.timer - (performance.now() - stateAt) / 1000))) : null;
 /** What an action switches: [can it work right now, is it on (undefined = unknown)]. */
-function look(a) {
+function look(a, t) {
+  if (a.type === "watch") return [true, !!state.watches?.[t.id]?.on];
+  if (a.type === "panic") return [true, state.panic];
+  if (a.type === "speak") return [true, a.mode === "stop" ? undefined : a.mode === "say" ? state.speak.now !== "" : state.speak[a.mode]];
+  if (a.type === "filter") { const [s, f] = a.name.split("\n"), on = state.obs.filters?.[s]?.[f]; return [on != null, on]; }
+  if (a.type === "studio") return [state.obs.connected, a.mode === "swap" ? undefined : state.obs.studio];
   if (a.type === "lyrics") return [true, state.lyrics.on];
   if (a.type === "stage") return stageLamp(a);
   if (a.type === "twitch") return twitchLamp(a);
@@ -806,7 +838,10 @@ function update() {
   if (!state) return;
   document.body.classList.toggle("onair", liveStart != null);
   const gone = (performance.now() - stateAt) / 1000, long = s => `${s / 3600 | 0}:${String((s / 60 | 0) % 60).padStart(2, 0)}:${String((s | 0) % 60).padStart(2, 0)}`, short = n => n.toLocaleString(lang === "de" ? "de" : "en", { minimumFractionDigits: n < 10 ? 1 : 0, maximumFractionDigits: n < 10 ? 1 : 0 });
-  for (const [b, t] of tiles) {
+  for (const [i, [b0, t]] of tiles.entries()) {
+    let b = b0;
+    // The other of its two states: it looks different now.
+    if (t.two && !b.dataset.busy && b.dataset.on !== String(isOn(t))) { b = drawTile(t); b0.replaceWith(b); tiles[i] = [b, t]; }
     if (t.fader) {
       b.classList.toggle("dead", !(t.fader in state.levels));
       if (!b.dataset.busy) showLevel(b, state.levels[t.fader]);
@@ -839,19 +874,22 @@ function update() {
     const a = t.actions.find(a => LAMPS[a.type]);
     if (a) {
       // Red means: on air, or cannot be heard. A button that only stops something wakes up when there is something to stop.
-      const [works, on] = look(a), live = works && on && ["stream", "record"].includes(a.type), stops = a.mode === "off" && ["stream", "record"].includes(a.type), sound = LAMPS[a.type][1] === "Stumm", off = works && on === false;
+      const [works, on] = look(a, t), live = works && on && ["stream", "record"].includes(a.type), stops = a.mode === "off" && ["stream", "record"].includes(a.type), sound = LAMPS[a.type][1] === "Stumm", off = works && on === false;
       b.classList.toggle("dead", !works || stops && !on);
       b.classList.toggle("on", !!(works && on && !live));
       b.classList.toggle("quiet", !!(works && on && sound));
       b.classList.toggle("off", off && !sound && ["source", "dcam"].includes(a.type));
       b.classList.toggle("muted", off && sound);
       b.classList.toggle("live", !!live && !stops);
-      const status = !stops && b.querySelector(".status"), icon = b.querySelector(".glyph"), want = off && CROSSED[t.icon] || t.icon;
+      const status = !stops && b.querySelector(".status"), icon = b.querySelector(".glyph"), shown = t.two ? faceOf(t).icon : t.icon, want = !t.two && off && CROSSED[t.icon] || shown;
       const [all, now] = CHOICES[a.type]?.(state) ?? []; let more;
-      if (status) status.textContent = (more = liveText(a)) != null ? more : !works ? "" : all && (!a.name || a.name === "next") ? all.find(d => d.id === now)?.name ?? "" : on == null ? "" : tr(LAMPS[a.type][on ? 0 : 1]);
-      if (icon && (b.dataset.icon ?? t.icon) !== want) { b.dataset.icon = want; icon.replaceWith(picture(want, "icon")); }
+      if (status) status.textContent = (more = liveText(a, t)) != null ? more : !works ? "" : all && (!a.name || a.name === "next") ? all.find(d => d.id === now)?.name ?? "" : on == null ? "" : tr(LAMPS[a.type][on ? 0 : 1]);
+      if (icon && (b.dataset.icon ?? shown) !== want) { b.dataset.icon = want; icon.replaceWith(picture(want, "icon")); }
     }
+    // A run of actions says how far it is.
+    const step = state.flows?.[t.id], says = b.querySelector(".status"); b.classList.toggle("flowing", !!step); if (step && says) says.textContent = step;
   }
+  showWarnings();
 }
 
 /** Every camera for the stream and for Discord, and how big it is. */
@@ -1084,7 +1122,7 @@ function drawPicker(at) {
   const each = (type, list) => (list ?? []).map(d => [d.name, ACTIONS[type].icon, [{ type, ...ACTIONS[type].make, name: d.id ?? d.name }]]), named = list => Object.keys(list ?? {}).map(name => ({ name }));
   const mine = state ? { "Szenen in OBS, je ein Knopf": each("scene", (state.obs.scenes ?? []).map(name => ({ name }))), "Deine Kameras, je ein Knopf": state.cams.flatMap(c => [["Discord", "dcamdev"], ["Stream", "cam"], ["Fullcam", "view", "full"], ["Reaction", "view", "reaction"]].map(([word, type, mode]) => [`${word}: ${c.name}`, mode === "reaction" ? "i:panel-right" : ACTIONS[type].icon, [{ type, name: c.id, ...mode && { mode } }]])), "Kameras und Quellen in OBS": each("source", named(state.obs.source)),
     "Deine Stream-Overlays, je ein Knopf": stageReady(), "Deine Titel-Vorlagen, je ein Knopf": titleReady(), "Mikros und Ausgaben, je ein Knopf": [...each("micdev", state.mics), ...each("outdev", state.outputs)] } : {};
-  show(head("Neuer Knopf"),
+  show(head("Neuer Knopf"), button("Neuer Ordner", () => addFolder(at), "btn"),
     Object.entries({ ...READY, ...mine }).filter(([, list]) => list.length).map(([name, list]) => [name, list]).map(([name, list]) => el("details", { class: "group" }, el("summary", {}, name), el("div", { class: "pick" }, list.map(r => {
       const a = ACTIONS[r], [label, icon, actions, hold] = a ? [a.label, a.icon, [{ type: r, ...a.make }], a.hold] : r;
       // The text in brackets explains the choice and would only fill the button.
@@ -1092,6 +1130,7 @@ function drawPicker(at) {
     })))),
     el("section", {}, el("h2", {}, "Anzeigen"), el("div", { class: "row" }, Object.entries(WIDGETS).map(([k, w]) => button(widgetName(w), () => add({ widget: k, ...(BOXES[k] ? { w: p.cols - at.x, h: BOXES[k], ...(fits(p, { ...at, w: p.cols - at.x, h: BOXES[k] }) ? {} : { w: 1, h: 1 }) } : { w: fits(p, { ...at, w: 2, h: 1 }) && !w[1] ? 2 : 1 }) }))))),
     el("section", {}, el("h2", {}, "Lautstärke-Regler"), el("div", { class: "row" }, levels.map(k => button(levelName(k), () => add({ fader: k, label: levelName(k), h: fits(p, { ...at, w: 1, h: 2 }) ? 2 : 1 })))),
+      el("h2", {}, "Drehregler"), el("p", {}, "Drehen ändert die Lautstärke, antippen schaltet stumm."), el("div", { class: "row" }, levels.map(k => button(levelName(k), () => add({ fader: k, knob: true, label: levelName(k) })))),
       el("p", {}, "Programme stehen hier, sobald sie Ton abspielen.")),
     el("section", {}, el("h2", {}, "Viele auf einmal"),
       upload("Mehrere Sounds hochladen", "audio/*", files => many(files.map(f => newTile({ icon: "i:music", label: f.replace(/\.[^.]+$/, ""), actions: [{ type: "sound", file: f, volume: 1 }] }))), true),
@@ -1128,7 +1167,7 @@ function resizeTile(t, key, by) {
   Object.assign(t, { x: to.x, [key]: to[key] }); save(); draw();
 }
 function removeTile(t) {
-  if (!confirm(tr("Diesen Knopf löschen?"))) return;
+  if (!dropFolder(t)) return;
   const p = page();
   p.tiles = p.tiles.filter(o => o !== t); selected = null; save(); closePanel(); draw();
 }
@@ -1159,27 +1198,23 @@ function drawEditor() {
   show(head("Knopf"),
     el("div", { class: "row" }, size("w", "Breite"), size("h", "Höhe")),
     t.widget === "mixer" && mixerFields(t, again),
-    !box && [field("Beschriftung", input(word(t.label), change(v => t.label = v), { maxlength: 60 })),
+    !box && [field("Beschriftung", input(word(t.label), change(v => { t.label = v; const f = folderOf(t); if (f) f.name = v.slice(0, 24); }), { maxlength: 60 })),
     !t.widget && !t.fader && keysField(t, "Taste am PC"),
     el("div", { class: "row" }, field("Emoji", input(t.icon.startsWith("i:") ? "" : t.icon, change(v => t.icon = v), { maxlength: 24 })),
       upload("Bild wählen", "image/*", ([f]) => again(() => t.image = f)()),
       t.image && button("Bild weg", again(() => delete t.image))),
-    el("details", {}, el("summary", {}, "Symbol wählen"), el("div", { class: "glyphs" }, Object.entries(ICONS).map(([k, [name]]) => el("button", {
-      "aria-label": name, title: name, "aria-pressed": String(t.icon === "i:" + k), onclick: again(() => { t.icon = t.icon === "i:" + k ? "" : "i:" + k; delete t.image; }) }, picture("i:" + k)))))],
+    glyphPicker(t, again)],
     t.image && check("Bild füllt den ganzen Knopf", !t.small, change(v => t.small = !v)),
     el("div", { class: "swatches", role: "group", "aria-label": "Farbe" },
       COLORS.map(c => el("button", { style: `--c:${c || "#1b1b1f"}`, "aria-label": c || "Standardfarbe", "aria-pressed": String((t.color || "") === c), onclick: again(() => t.color = c) })),
       input(t.color || "#1b1b1f", change(v => t.color = v), { type: "color", "aria-label": "Eigene Farbe" })),
-    t.fader ? field("Regelt", choose(t.fader, faders.map(k => [k, levelName(k)]), change(v => t.fader = v)))
+    t.fader ? [field("Regelt", choose(t.fader, faders.map(k => [k, levelName(k)]), change(v => t.fader = v))), check("Als Drehregler (drehen: Lautstärke, antippen: stumm)", t.knob, change(v => { if (v) t.knob = true; else delete t.knob; }))]
       : [field("Anzeige auf dem Knopf", choose(t.widget || "", [["", "Keine"], ...Object.entries(WIDGETS).map(([k, w]) => [k, widgetName(w)])], change(v => t.widget = v))),
         el("section", {}, el("h2", {}, "Beim Tippen"),
           el("p", {}, t.actions.length ? "Ein Knopf kann mehrere Dinge auf einmal: Kamera wechseln und dabei Spotify pausieren. Füg einfach weitere Aktionen dazu, sie laufen von oben nach unten." : "Noch keine Aktion."),
-          t.actions.map((a, i) => el("div", { class: "action" },
-            field("Aktion", choose(a.type, Object.entries(ACTIONS).map(([k, v]) => [k, v.name]), again(v => t.actions[i] = { type: v, ...ACTIONS[v].make }))),
-            actionFields(a, t, change, again),
-            button("Aktion entfernen", again(() => t.actions.splice(i, 1)), "btn danger"))),
-          button("+ Aktion", again(() => t.actions.push({ type: "key", ...ACTIONS.key.make }))),
-          risky(t) ? el("p", {}, "Live gehen, Live beenden und Raid lösen immer erst beim Halten aus.") : check("Nur auslösen, wenn ich gedrückt halte", t.hold, change(v => t.hold = v)))],
+          actionList(t.actions, t, change, again),
+          risky(t) ? el("p", {}, "Live gehen, Live beenden und Raid lösen immer erst beim Halten aus.") : check("Nur auslösen, wenn ich gedrückt halte", t.hold, again(v => t.hold = v))),
+        moreWays(t, change, again)],
     el("section", { class: "row" },
       button("Duplizieren", () => select(doubleTile(t))), button("Knopf löschen", () => removeTile(t), "btn danger")));
   $("scroll").scrollTop = top;
@@ -1216,9 +1251,14 @@ function actionFields(a, t, change, again) {
     field(label, choose(a.name, [["", "Bitte wählen"], ...[...new Set([a.name, ...names])].filter(Boolean).map(n => [n, document.createTextNode(n)])], change(v => a.name = v))),
     !o.connected && note(o.hint || "OBS ist nicht verbunden.")];
   switch (a.type) {
+    case "watch": return [field("Was", choose(a.mode, [["up", "Stoppuhr, zählt hoch"], ["down", "Timer, zählt herunter und klingelt"]], again(v => a.mode = v))), a.mode === "down" && field("Minuten", input(a.minutes, change(v => a.minutes = +v || 1), { type: "number", inputmode: "decimal", min: .1, max: 1440, step: .5 })), el("p", {}, "Antippen startet und hält an, lange drücken setzt zurück.")];
+    case "filter": return [state.obs.connected ? field("Filter", choose(a.name, [["", "Bitte wählen"], ...filterChoices(), ...(a.name && !filterChoices().some(([v]) => v === a.name) ? [[a.name, own(a.name.replace("\n", ": "))]] : [])], change(v => a.name = v))) : el("p", { class: "hint" }, "Starte OBS, dann stehen hier alle Filter."), field("Was passiert", choose(a.mode, [["toggle", "Umschalten"], ["on", "An"], ["off", "Aus"]], change(v => a.mode = v)))];
+    case "transition": return field("Übergang (leer: fragt beim Drücken)", choose(a.name, [["", "Beim Drücken fragen"], ...[...new Set([...(state.obs.transitions ?? []), a.name])].filter(Boolean).map(t => [t, own(t)])], change(v => a.name = v)));
+    case "studio": return field("Was passiert", choose(a.mode, [["toggle", "Umschalten"], ["on", "An"], ["off", "Aus"], ["swap", "Vorschau auf Sendung"]], change(v => a.mode = v)));
     case "source": return [pick("Kamera / Quelle (schaltet in allen Szenen)", Object.keys(o.source ?? {})), mode("Immer an", "Immer aus")];
     case "mute": return [pick("Mikro / Tonquelle", Object.keys(o.mute ?? {})), mode("Ton an", "Stumm")];
-    case "scene": return [field("Szene", choose(a.name, [["", "Beim Drücken auswählen"], ...[...new Set([a.name, ...o.scenes ?? []])].filter(Boolean).map(n => [n, document.createTextNode(n)])], again(v => { if (v) t.label = v.slice(0, 60); a.name = v; }))),
+    case "scene": return [field("Szene", choose(a.name, [["", "Beim Drücken auswählen"], ...[...new Set([a.name, ...o.scenes ?? []])].filter(Boolean).map(n => [n, document.createTextNode(n)])], again(v => { if (v && t.actions.includes(a)) t.label = v.slice(0, 60); a.name = v; }))),
+      check("Nur in die Vorschau legen (Studio-Modus)", a.mode === "preview", change(v => { if (v) a.mode = "preview"; else delete a.mode; })),
       note(o.connected ? "Wähl eine Szene, dann wechselt der Knopf immer genau dorthin. Für jede Szene kannst du einen eigenen Knopf machen." : o.hint || "OBS ist nicht verbunden.")];
     case "medal": return [field("Taste, die in Medal eingestellt ist", input(a.keys, change(v => a.keys = v), { autocapitalize: "off", autocomplete: "off", spellcheck: "false", onkeydown: e => keyInto(e, change(v => a.keys = v)) })),
       note("In Medal unter Einstellungen → Hotkeys muss dieselbe Taste stehen, sonst passiert nichts. Medal speichert nur, wenn es dein Spiel gerade aufnimmt.")];
@@ -1247,7 +1287,7 @@ function actionFields(a, t, change, again) {
         field("Was passiert", choose(a.mode, [["up", "Lauter"], ["down", "Leiser"], ["toggle", "Ganz aus / wieder an"], ["off", "Ganz aus"], ["on", "Wieder an"]], change(v => a.mode = v))),
         a.name.startsWith("app:") && note("Regelt das Programm im Windows-Mixer. Der Regler im Programm selbst bewegt sich nicht mit, leiser wird es trotzdem.")];
     }
-    case "pc": return [field("Was", choose(a.name, [["lock", "Sperren"], ["dark", "Bildschirm aus, PC läuft weiter"], ["sleep", "Standby"], ["restart", "Neu starten"], ["shutdown", "Herunterfahren"]], again(v => { a.name = v; t.hold = !["lock", "dark"].includes(v); }))), a.name === "dark" && note("Macht die Bildschirme aus, pausiert die Musik und schaltet den Ton stumm. Der PC arbeitet weiter und schläft nicht ein. Eine Taste, die Maus oder noch einmal dieser Knopf macht alles wieder an.")];
+    case "pc": return [field("Was", choose(a.name, [["lock", "Sperren"], ["dark", "Bildschirm aus, PC läuft weiter"], ["sleep", "Standby"], ["restart", "Neu starten"], ["shutdown", "Herunterfahren"]], again(v => { a.name = v; if (t.actions.includes(a)) t.hold = !["lock", "dark"].includes(v); }))), a.name === "dark" && note("Macht die Bildschirme aus, pausiert die Musik und schaltet den Ton stumm. Der PC arbeitet weiter und schläft nicht ein. Eine Taste, die Maus oder noch einmal dieser Knopf macht alles wieder an.")];
     case "dsound": return [
       field("Discord-Sound", choose(a.name, [["", "Beim Drücken auswählen"], ...(d.sounds ?? []).map(s => [s.id, s.name])], again(v => {
         const s = d.sounds.find(s => s.id === v);
@@ -1268,7 +1308,9 @@ function actionFields(a, t, change, again) {
       note(a.file || "Noch keine Datei gewählt."), upload("Sound wählen (mp3, wav)", "audio/*", ([f]) => again(() => a.file = f)()),
       field("Lautstärke", input(a.volume, change(v => a.volume = +v), { type: "range", min: 0, max: 1, step: .05 }))];
     case "page": return field("Seite", choose(a.page, [["", "Bitte wählen"], ...pages.filter(mine).map(p => [p.id, p.name])], change(v => a.page = v)));
-    case "wait": return field("Sekunden", input(a.seconds, change(v => a.seconds = +v), { type: "number", min: 0, max: 600, step: .1 }));
+    case "wait": return waitFields(a, change, again);
+    case "panic": return panicFields(a, change);
+    case "speak": return speakFields(a, t, change, again);
   }
 }
 
@@ -1326,7 +1368,7 @@ const NEWS = ["claude5", "claudeWeek", "claudeUntil", "rec", "timer", "play", "c
 function drawSettings(force) {
   if (panel !== "settings" || !state) return;
   const { obs, app, discord, chat: c, look, lyrics, update: news } = state, cold = state.stats.cpuTemp == null;
-  const key = JSON.stringify([obs.connected, obs.hint, obs.scene, app, discord, cold, code, via, c, look, lyrics, news, lang, board, state.claude, state.screen, state.stream, state.overlays, state.twitch.connected, section === "twitch" && (({ signedIn, name, partner, problem, code, live, titles }) => [signedIn, name, partner, problem, code, live, titles])(state.twitch), section === "claude" && [state.stats.claude5, state.stats.claudeWeek], section === "overlays" && [song?.look, song?.song?.title, song?.song?.on, song?.song?.picture]]);
+  const key = JSON.stringify([obs.connected, obs.hint, obs.scene, app, discord, cold, code, via, c, look, lyrics, news, lang, board, state.claude, state.screen, state.stream, state.overlays, state.warnOn, section === "speak" && { ...state.speak, now: 0, more: 0 }, state.twitch.connected, section === "twitch" && (({ signedIn, name, partner, problem, code, live, titles }) => [signedIn, name, partner, problem, code, live, titles])(state.twitch), section === "claude" && [state.stats.claude5, state.stats.claudeWeek], section === "overlays" && [song?.look, song?.song?.title, song?.song?.on, song?.song?.picture]]);
   if (!force && (key === settingsKey || document.activeElement?.closest("#panel select, #panel input"))) return;
   settingsKey = key;
   const top = $("scroll").scrollTop, outputs = first => [["", first], ...app.devices.map(d => [d.id, d.name])], output = t => v => { document.activeElement.blur(); send({ t, id: v || null }); };
@@ -1356,7 +1398,7 @@ function drawSettings(force) {
       el("h2", {}, "Anzeige auf dem Bildschirm, auch über Spielen"), el("p", {}, "Zum Beispiel wie lange du live bist, dein Claude-Limit oder ein Countdown. Klicks gehen hindurch."), shown("screen", state.screen, "shows"),
       state.screen.shows && [button(state.screen.moving ? "Fertig" : "Verschieben", () => send({ t: "look", movescreen: !state.screen.moving }), state.screen.moving ? "main" : "btn"), barStyle(state.screen.bar, "screenbar", state.screen.shows)],
       el("h2", {}, "Anzeige im Stream"), el("p", {}, "Dasselbe für deine Zuschauer, mit eigener Auswahl und eigenem Aussehen. Liegt als Quelle in OBS."), shown("stream", state.stream, "shows"),
-      state.stream.shows && [obs.connected ? button("In OBS einfügen", () => { if (send({ t: "numbersoverlay" })) toast("Die Anzeige liegt jetzt in deiner aktuellen OBS-Szene. Dort kannst du sie verschieben und größer ziehen."); }, "main") : el("p", {}, "Starte OBS, dann kannst du es hier einfügen."), barStyle(state.stream.bar, "streambar", state.stream.shows)],
+      state.stream.shows && [obs.connected ? button("In OBS einfügen", () => { if (send({ t: "numbersoverlay" })) toast("Die Anzeige liegt jetzt in deiner aktuellen OBS-Szene. Dort kannst du sie verschieben und größer ziehen."); }, "main") : el("p", {}, "Starte OBS, dann kannst du es hier einfügen."), addresses("/numbers", 1200, 700), barStyle(state.stream.bar, "streambar", state.stream.shows)],
       el("h2", {}, "Spotify im Stream"), songSettings(look)),
     part("stage", "monitor", "Stream-Overlays", undefined, section === "stage" && stageSettings()),
     part("obs", "clapperboard", "OBS", obs.connected, el("p", {}, obs.connected ? `Verbunden. Szene: ${obs.scene}` : obs.hint),
@@ -1364,6 +1406,8 @@ function drawSettings(force) {
       obs.connected && [button("Seite mit allen Szenen und Kameras anlegen", () => newPage("OBS", [["scene", obs.scenes], ["source", Object.keys(obs.source)], ["mute", Object.keys(obs.mute)]].flatMap(([type, names]) =>
         names.map(name => newTile({ label: name, icon: ACTIONS[type].icon, actions: [{ type, ...ACTIONS[type].make, name }] }))))),
         el("p", {}, "Nur ein Knopf für eine Szene: „Bearbeiten“, auf ein freies Feld tippen, dann „Szenen in OBS, je ein Knopf“.")]),
+    part("auto", "zap", "Automatik", undefined, section === "auto" && autoSettings()),
+    part("speak", "speech", "Vorlesen", undefined, section === "speak" && speakSettings(state.speak)),
     part("twitch", "message-circle", "Twitch", state.twitch.signedIn ? state.twitch.connected : undefined, section === "twitch" && twitchSettings(state.twitch)),
     part("discord", "headphones", "Discord", discord.connected, discordSettings(discord)),
     part("chat", "message-circle", "Live-Chat", c.on ? Object.values(c.hints).some(h => !h) : undefined, chatSettings(c)),
@@ -1418,12 +1462,17 @@ const INKS = ["", "#ffffff", "#ff5c6c", "#ffb020", "#4cd07d", "#4dabf7", "#b197f
 
 function lookSettings(look) {
   const set = change => { document.activeElement.blur(); send({ t: "look", ...change }); };
-  return [el("h2", {}, "Winter"), field("Schnee, Lichterkette und Mütze", choose(look.winter, [["snow", "An, es schneit"], ["still", "An, ohne Bewegung"], ["off", "Aus"]], winter => set({ winter }))),
+  return [el("h2", {}, "Sparmodus"), check("Auf diesem Gerät ohne Glas, Schnee und Bewegung", kept("plain"), on => { keep("plain", on ? "1" : ""); plain(); }), el("p", {}, "Braucht weniger Speicher und Akku. Gut für ältere Handys und neben einem Spiel."),
+    el("h2", {}, "Winter"), field("Schnee, Lichterkette und Mütze", choose(look.winter, [["snow", "An, es schneit"], ["still", "An, ohne Bewegung"], ["off", "Aus"]], winter => set({ winter }))),
     el("h2", {}, "Farben"), swatches("Farbe", ACCENTS, look.accent, "#c4122b", accent => set({ accent })), swatches("Hintergrund (bleibt dunkel, damit man alles lesen kann)", BACKS, look.background, "#050506", background => set({ background })),
     el("h2", {}, "Eigenes Bild als Hintergrund"), el("p", {}, "Zeigen dann alle Geräte, auch ein bewegtes GIF geht."),
     el("div", { class: "row" }, upload(look.picture ? "Anderes Bild wählen" : "Bild wählen", "image/*", ([picture]) => set({ picture }), false, 2560), look.picture && button("Bild weg", () => set({ picture: "" }))),
     look.picture && field("Wie dunkel, damit man die Knöpfe gut sieht", input(look.dim, null, { type: "range", min: 0, max: 90, step: 5, oninput: e => document.documentElement.style.setProperty("--dim", e.target.value / 100), onchange: e => set({ dim: +e.target.value }) }))];
 }
+
+/** For this device alone: no blur, no snow, nothing that moves by itself. */
+const plain = () => document.documentElement.classList.toggle("plain", !!kept("plain"));
+plain();
 
 /** The app can hold the deck one way. Safari cannot, it follows the lock of the iPhone. */
 function turnSettings() {
@@ -1496,7 +1545,10 @@ function lyricsSettings(l) {
       field("Wenn der Text zu spät oder zu früh kommt", choose(String(l.shift), [["-1", "1 Sekunde später"], ["-0.5", "Etwas später"], ["0", "Genau wie das Lied"], ["0.5", "Etwas früher"], ["1", "1 Sekunde früher"], ["2", "2 Sekunden früher"]], v => set({ shift: +v }))),
       field("Deckkraft", input(l.strong, null, { type: "range", min: 20, max: 100, onchange: e => set({ strong: +e.target.value }) })),
       !l.spread && check("Neue Zeilen weich einblenden", l.soft, on => set({ soft: on })),
-      swatches("Textfarbe", INKS, l.color, EITHER, color => set({ color }))],
+      swatches("Textfarbe", INKS, l.color, EITHER, color => set({ color })),
+      el("h2", {}, "Songtext im Stream"), el("p", {}, "Genau so, wie du ihn auf deinem Bildschirm siehst, durchsichtig, für OBS und TikTok LIVE Studio."),
+      state.obs.connected ? button("In OBS einfügen", () => { if (send({ t: "lyricsoverlay" })) toast("Der Songtext liegt jetzt in deiner aktuellen OBS-Szene."); }) : el("p", { class: "hint" }, "Starte OBS, dann kannst du ihn hier einfügen."),
+      check("Nur im Stream zeigen, nicht auf meinem Bildschirm", l.only, only => set({ only })), addresses("/lyrics", l.spread ? 1920 : 1240, l.spread ? 1080 : 330)],
     el("p", {}, "Spotify gibt seine Songtexte nicht an andere Programme. Sie kommen deshalb von lrclib.net, kostenlos und ohne Anmeldung. Dafür schickt s1xdeck Titel und Künstler dorthin, sonst nichts und nur, wenn es eingeschaltet ist. Nicht jedes Lied ist dabei. Dann steht kurz „Songtext nicht verfügbar“ auf dem Bildschirm.")];
 }
 
@@ -1585,13 +1637,12 @@ function songSettings(look) {
     field("Aussehen", choose(l.look, [["plain", "Nur Text, durchsichtig"], ["dark", "Auf dunklem Feld"], ["color", "Auf farbigem Feld"]], v => set({ look: v }))),
     field("Anordnung", choose(l.layout, [["side", "Bild links, Text daneben"], ["below", "Bild oben, Text darunter"]], v => set({ layout: v }))),
     check("Auch andere Programme zeigen (Browser, YouTube, …)", l.anyPlayer, on => set({ anyPlayer: on })),
-    local && el("details", {}, el("summary", {}, "Adresse für andere Programme"), el("p", {}, "Als Browser-Quelle eintragen. Geht nur auf diesem PC."), input(`http://127.0.0.1:${location.port}/song`, null, { readonly: true, onfocus: e => e.target.select() }))];
+    addresses("/song", 680, 680)];
 }
 
 const names = {}; // typed, but not saved yet
 function chatSettings(c) {
   const hint = site => c.on && c[site] && el("p", { class: "hint" }, c.hints[site] || (c.hints[site] === "" ? "Verbunden, der Chat läuft." : "Kommt gleich dran."));
-  const overlay = `http://127.0.0.1:${location.port}/overlay`;
   return [el("p", {}, "Ein gemeinsamer Chat aus Twitch, YouTube und TikTok. Trag ein, wie du dort heißt. Was du nicht nutzt, bleibt leer."),
     Object.entries(SITES).map(([site, [title]]) => [el("label", {}, el("span", {}, logo(site), document.createTextNode(title)),
       input(names[site] ?? c[site], v => names[site] = v, { maxlength: 60, autocapitalize: "off", autocomplete: "off", spellcheck: "false", placeholder: "Dein Name dort" })), hint(site),
@@ -1603,7 +1654,7 @@ function chatSettings(c) {
     el("h2", {}, "Chat im Stream zeigen"),
     el("p", {}, "Durchsichtig, passt über jedes Bild. In OBS kannst du ihn danach verschieben und größer ziehen."),
     state.obs.connected ? button("In OBS einfügen", () => { if (send({ t: "overlay" })) toast("Der Chat liegt jetzt in deiner aktuellen OBS-Szene."); }) : el("p", {}, "Starte OBS, dann kannst du ihn hier einfügen."),
-    local && el("details", {}, el("summary", {}, "Adresse für andere Programme"), el("p", {}, "Als Browser-Quelle eintragen. Geht nur auf diesem PC."), input(overlay, null, { readonly: true, onfocus: e => e.target.select() })),
+    addresses("/overlay", 576, 648),
     field("Schriftgröße im Stream", choose(String(c.size), [18, 22, 26, 32, 40, 50].concat([18, 22, 26, 32, 40, 50].includes(c.size) ? [] : c.size).map(n => [n, String(n)]), v => save2({ size: +v }))),
     field("Nachrichten verschwinden", choose(String(c.seconds), [["0", "Nie"], ["15", "Nach 15 Sekunden"], ["30", "Nach 30 Sekunden"], ["60", "Nach 1 Minute"]], v => save2({ seconds: +v })))];
   function save2(change) { document.activeElement.blur(); send({ t: "overlaylook", ...change }); }
@@ -1794,6 +1845,8 @@ setLanguage();
 // Edge ignores the wanted size while another of its windows is open. Afterwards it remembers where the user puts this one.
 if (only) try { if (!localStorage["placed " + only]) { localStorage["placed " + only] = 1; resizeTo(520, 820); } } catch { }
 
+$("undo").onclick = undo;
+addEventListener("keydown", e => { if (editing && e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z" && !e.target.matches?.("input, textarea")) { e.preventDefault(); undo(); } });
 $("edit").onclick = () => { editing = !editing; selected = null; closePanel(); draw(); };
 $("settings").onclick = () => { if (panel === "settings") { closePanel(); draw(); } else openPanel("settings"); };
 addEventListener("keydown", e => { if (e.key === "Escape" && panel === "settings" && !only && !document.querySelector("dialog[open]")) { closePanel(); draw(); } });

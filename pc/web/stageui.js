@@ -9,6 +9,16 @@ const STAGE_KINDS = {
 const STAGE_EVENTS = { follow: "Follow", sub: "Sub", subgift: "Verschenkte Subs", bits: "Bits", raid: "Raid", gift: "TikTok-Geschenk" };
 const stageOf = id => stage.list.find(o => o.id === id), stageNamed = kind => stage.list.filter(o => !kind || o.look.kind === kind);
 
+/** The addresses of an overlay for programs other than OBS. path: "/song" and so on, w and h: how big its page should be.
+    TikTok LIVE Studio wants a dot in the address. What stands behind the # never leaves the program, it only makes that check happy. */
+function addresses(path, w, h) {
+  const tell = `In LIVE Studio: Quelle hinzufügen → Link, einfügen, eigene Auflösung ${w} × ${h}. Dort nichts zu sehen? Nimm die Ersatz-Adresse.`;
+  return el("details", { class: "addresses" }, el("summary", {}, "TikTok LIVE Studio und andere Programme"),
+    el("p", {}, `${tr("Größe der Quelle")}: ${w} × ${h}`), el("div", { class: "row" }, button("Adresse für TikTok LIVE Studio", () => copy(`http://127.0.0.1:7619${path}#tiktok.studio`, tell), "main"), button("Adresse für OBS und andere", () => copy(`http://127.0.0.1:7619${path}`, "Adresse kopiert. In OBS: Quellen → + → Browser → bei URL einfügen."))),
+    el("p", {}, "Beide Adressen gehen nur auf diesem PC. Starte s1xdeck vor LIVE Studio."),
+    el("p", {}, "Nimmt dein LIVE Studio sie nicht, weil es https verlangt: Diese führt über s1xdeck.pages.dev zu deinem PC zurück. Die Webseite sieht dabei nichts von deinem Overlay."), button("Ersatz-Adresse mit https", () => copy(`https://s1xdeck.pages.dev/live?o=${encodeURIComponent(path)}`, tell)));
+}
+
 /** News from the PC. Numbers move in the preview, only new settings draw it again. */
 function stageNews(m) {
   stage = m;
@@ -74,6 +84,7 @@ function stageDetail(o, tell) {
   return [el("button", { class: "btn", onclick: () => { stageOpen = ""; drawSettings(true); $("scroll").scrollTop = 0; } }, "← Alle Stream-Overlays"), stagePreview(o),
     el("div", { class: "row" }, state.obs.connected ? button("In OBS einfügen", () => { if (tell("obs", { id: o.id })) toast("Liegt jetzt in deiner aktuellen OBS-Szene. Dort kannst du es verschieben und größer ziehen."); }, "main") : el("p", { class: "hint" }, "Starte OBS, dann kannst du es hier einfügen."),
       button("Testen", () => { tell("test", { id: o.id, type: stageEvent }); if (l.kind !== "wheel" && l.kind !== "countdown" && l.kind !== "poll") l.kind === "alerts" ? stageShown.card.event({ type: stageEvent, name: "Lena", amount: 25, item: tr("Rose"), text: tr("Das ist nur ein Test.") }) : stageShown.card.test(); }), button("Adresse kopieren", () => copy(o.url, "Adresse kopiert. In OBS: Quellen → + → Browser → bei URL einfügen."))),
+    addresses(new URL(o.url).pathname, ...stageSize(l.kind, l)),
     el("section", {}, special),
     el("section", {}, el("h2", {}, "Aussehen"), text("Name (nur für dich)", "name", 40), field("Schrift", choose(l.font, FONTS, v => set({ font: v }))), slide("Größe", "size", 10, 160),
       !["frame", "wheel"].includes(l.kind) && [pick("Hintergrund", "back", [["none", "Durchsichtig"], ["dark", "Dunkles Feld"], ["light", "Helles Feld"], ["glass", "Glas"], ["color", "Farbiges Feld"]]), pick("Ausrichtung", "align", [["left", "Links"], ["center", "Mitte"], ["right", "Rechts"]])],

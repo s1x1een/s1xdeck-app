@@ -70,14 +70,14 @@ static class Server
             ("/", "index.html", "text/html"), ("/app.js", "app.js", "text/javascript"), ("/icons.js", "icons.js", "text/javascript"),
             ("/style.css", "style.css", "text/css"), ("/icon.png", "icon.png", "image/png"),
             ("/en.js", "en.js", "text/javascript"), ("/chat.js", "chat.js", "text/javascript"),
-            ("/song.js", "song.js", "text/javascript"), ("/numbers.js", "numbers.js", "text/javascript"), ("/stage.js", "stage.js", "text/javascript"), ("/stageui.js", "stageui.js", "text/javascript"), ("/twitchui.js", "twitchui.js", "text/javascript"), ("/text.woff2", "text.woff2", "font/woff2"),
+            ("/song.js", "song.js", "text/javascript"), ("/numbers.js", "numbers.js", "text/javascript"), ("/stage.js", "stage.js", "text/javascript"), ("/stageui.js", "stageui.js", "text/javascript"), ("/twitchui.js", "twitchui.js", "text/javascript"), ("/more.js", "more.js", "text/javascript"), ("/auto.js", "auto.js", "text/javascript"), ("/iconset.js", "iconset.js", "text/javascript"), ("/text.woff2", "text.woff2", "font/woff2"),
             ("/logos.svg", "logos.svg", "image/svg+xml"), ("/snow.svg", "snow.svg", "image/svg+xml"), ("/cap.svg", "cap.svg", "image/svg+xml"), ("/lights.svg", "lights.svg", "image/svg+xml"), ("/hat.svg", "hat.svg", "image/svg+xml"), ("/night.svg", "night.svg", "image/svg+xml"),
             ("/p/{page}", "index.html", "text/html") }) // one page in a window of its own
             app.MapGet(path, () => Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, type + (type[0] == 't' ? "; charset=utf-8" : "")));
 
-        // What OBS shows. Without a key, but only for this PC.
-        foreach (var (path, name) in new[] { ("/overlay", "overlay.html"), ("/song", "songoverlay.html"), ("/numbers", "numbers.html"), ("/o/{id}", "stage.html") })
-            app.MapGet(path, (HttpContext c) => Stage.FromHere(c) ? Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, "text/html; charset=utf-8") : Results.NotFound());
+        // What OBS and TikTok LIVE Studio show. Without a key, but only for this PC. A frame around it is fine: whoever puts one there can neither read nor change anything in it.
+        foreach (var (path, name) in new[] { ("/overlay", "overlay.html"), ("/song", "songoverlay.html"), ("/numbers", "numbers.html"), ("/lyrics", "lyrics.html"), ("/o/{id}", "stage.html") })
+            app.MapGet(path, (HttpContext c) => Stage.FromHere(c) && c.Response.Headers.Remove("X-Frame-Options") ? Results.Stream(typeof(Server).Assembly.GetManifestResourceStream(name)!, "text/html; charset=utf-8") : Results.NotFound());
         app.Map("/ows", Stage.Connect);
         app.MapGet("/o-media/{name}", (HttpContext c, string name) => Stage.FromHere(c) && Stage.Media(name) is { } file ? Results.File(file, "application/octet-stream", enableRangeProcessing: true) : Results.NotFound());
         app.MapPost("/pair", (Delegate)Pair);
@@ -131,6 +131,9 @@ static class Server
         Background("Discord", Discord.Loop);
         Background("Sensoren", Pc.Loop);
         Background("Update", Updater.Loop);
+        Auto.Start();
+        Speech.Start();
+        Background("Warnungen", Warn.Loop);
         Background("Twitch", Twitch.Loop);
         Background("Chat", Chat.Start);
         Background("Song", Song.Loop);
@@ -268,7 +271,7 @@ static class Server
         obs = Obs.State,
         live = Obs.LiveSeconds, rec = Obs.RecordSeconds, play = Pc.PlaySeconds, timer = Countdown.Left, net = Pc.Speed is { } net ? new[] { net.Down, net.Up } : null, lost = Obs.Lost,
         stream = Taskbar.Stream,
-        discord = Discord.State, twitch = Twitch.State,
+        discord = Discord.State, twitch = Twitch.State, watches = Watches.State, switched = Actions.Switched.Keys, flows = Actions.Flows, panic = Panic.On, warn = Warn.Now, warnOn = Store.Cur.Warn, speak = Speech.State,
         levels = Mixer.Levels.Concat(Obs.Levels).ToDictionary(),
         stats = Pc.Stats.Concat(ClaudeLimit.Stats).ToDictionary(), claude = ClaudeLimit.State, screen = ScreenBar.State,
         games = Pc.Games,
@@ -303,6 +306,7 @@ static class Server
         me.Out.Writer.TryWrite(Bytes(Chat.Recent));
         me.Out.Writer.TryWrite(Bytes(Song.State));
         me.Out.Writer.TryWrite(Bytes(Stage.State));
+        me.Out.Writer.TryWrite(Bytes(Auto.State));
         clients[me] = 0;
         BroadcastState();
         var writer = Task.Run(async () =>
@@ -343,7 +347,7 @@ static class Server
             switch ((string?)m["t"])
             {
                 case "press":
-                    try { await Actions.Press((string?)m["id"], (string?)m["pick"] ?? ""); } finally { BroadcastState(); }
+                    try { await Actions.Press((string?)m["id"], (string?)m["pick"] ?? "", (string?)m["way"] ?? "", (bool?)m["on"]); } finally { BroadcastState(); }
                     TellNews();
                     break;
                 // shortcut: the last save wins if PC and phone edit in the same second, merge per tile if that ever hurts
@@ -402,7 +406,12 @@ static class Server
                 case "overlay": await Obs.AddOverlay("s1xdeck Chat", $"http://127.0.0.1:{Port}/overlay", 576, 648, .02, .38, .6); break;
                 case "twitch" when (string?)m["do"] == "run" && m["action"] is JsonObject act: await Twitch.Run(act, ""); break;
                 case "twitch": await Twitch.Set(m, o => me.Out.Writer.TryWrite(Bytes(o))); break;
+                case "rules" when m["test"] is { } tried: Auto.Test((string)tried!); break;
+                case "rules" when m["list"] is JsonArray rules: Auto.Set(rules); break;
+                case "speak": if ((string?)m["say"] is { } words) Speech.Say(words, own: true); else if ((bool?)m["stop"] == true) Speech.Stop(); else Speech.Set(m); BroadcastState(); break;
+                case "warn": Store.Set(c => c with { Warn = (bool?)m["on"] ?? true }); BroadcastState(); break;
                 case "stage": await Stage.Set(m, o => me.Out.Writer.TryWrite(Bytes(o))); break;
+                case "lyricsoverlay": await Obs.AddOverlay("s1xdeck Songtext", $"http://127.0.0.1:{Port}/lyrics", Store.Cur.Lyrics?.Spread == true ? 1920 : 1240, Store.Cur.Lyrics?.Spread == true ? 1080 : 330, Store.Cur.Lyrics?.Spread == true ? 0 : .177, Store.Cur.Lyrics?.Spread == true ? 0 : .69, Store.Cur.Lyrics?.Spread == true ? 1 : .306); break;
                 case "numbersoverlay": await Obs.AddOverlay("s1xdeck Anzeige", $"http://127.0.0.1:{Port}/numbers", 1200, 700, .02, .02, .65); break;
                 case "songoverlay": await Obs.AddOverlay("s1xdeck Song", $"http://127.0.0.1:{Port}/song", 680, 680, .02, .03, .5); break;
                 case "songlook": Song.Set(m); break;

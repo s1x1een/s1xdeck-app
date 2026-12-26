@@ -10,7 +10,7 @@ record Config(string Token, bool Admin, string? Device, JsonArray Pages,
     string? Lang = null, string? Accent = null, string? Background = null, ChatSettings? Chat = null, // Lang: "de", "en" or not asked yet
     string? Taskbar = null, int? TaskbarAt = null, string? Notice = null, BarStyle? BarStyle = null, // what the taskbar and the notification on the phone show, "" is nothing
     SongLook? Song = null, LyricsLook? Lyrics = null, string? Code = null, bool Cable = false, string? Picture = null, int Dim = 55, string? Winter = null, OverlaySet[]? Overlays = null, BarStyle? ScreenStyle = null,
-    Window? ClaudeFive = null, Window? ClaudeWeek = null, string? Screen = null, Spot? ScreenAt = null, JsonObject? Big = null, bool CamPage = false, string? Stream = null, BarStyle? StreamStyle = null, JsonObject? Stage = null, JsonObject? StageData = null, string? TwitchApp = null, string? TwitchToken = null, JsonArray? TwitchTitles = null); // Code: for pairing, stays the same. Picture: behind the deck, Dim: how dark in percent. Winter: "snow", "still" (nothing moves), "off", or by itself from December to February
+    Window? ClaudeFive = null, Window? ClaudeWeek = null, string? Screen = null, Spot? ScreenAt = null, JsonObject? Big = null, bool CamPage = false, string? Stream = null, BarStyle? StreamStyle = null, JsonObject? Stage = null, JsonObject? StageData = null, string? TwitchApp = null, string? TwitchToken = null, JsonArray? TwitchTitles = null, JsonArray? Rules = null, Speech.Look? Speak = null, bool Warn = true); // Code: for pairing, stays the same. Picture: behind the deck, Dim: how dark in percent. Winter: "snow", "still" (nothing moves), "off", or by itself from December to February
 
 static class Store
 {

@@ -190,15 +190,63 @@ static class Program
 static class Actions
 {
     /// pick: what was chosen on the phone, for a button that asks (which scene, which microphone).
-    public static Task Press(string? id, string pick = "") => All(Tile(id)?["actions"]?.AsArray().Select(a => a!) ?? [], pick);
+    /// way: "twice" for a double tap, "long" for holding it down, "reset" for the watch on it. on: what a button with two states showed when it was pressed, null if nobody saw it.
+    public static Task Press(string? id, string pick = "", string way = "", bool? on = null)
+    {
+        if (id == null || Tile(id) is not { } tile) return Task.CompletedTask;
+        if (way == "reset") { Watches.Reset(id); return tile["actions"]!.AsArray().Any(a => (string?)a!["type"] == "panic") ? Panic.Back() : Task.CompletedTask; }
+        var list = tile["actions"];
+        if (way is "twice" or "long") list = tile[way];
+        else if (tile["two"] is JsonObject two)
+        {
+            var was = on ?? Switched.ContainsKey(id);
+            if (was) Switched.TryRemove(id, out _); else Switched[id] = true;
+            if (was && two["actions"] is JsonArray { Count: > 0 } other) list = other;
+        }
+        return All((list as JsonArray ?? []).Select(a => a!), pick, id);
+    }
 
-    static async Task All(IEnumerable<JsonNode> actions, string pick)
+    /// Runs of actions that take a while, such as everything before going live. Pressing the button again stops them.
+    sealed class Flow { public readonly CancellationTokenSource Stop = new(); public int Step; public required int Of; }
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Flow> flows = new();
+    public static object Flows => flows.ToDictionary(f => f.Key, f => $"{f.Value.Step}/{f.Value.Of}");
+
+    static async Task Wait(JsonNode a, CancellationToken stop)
+    {
+        async Task Until(Func<bool> over, int most, string late) { for (var i = 0; !over(); i++) { if (i >= most * 4) throw new Exception(late); await Task.Delay(250, stop); } }
+        switch ((string?)a["mode"])
+        {
+            case "obs": await Until(() => Obs.Ready, 90, "OBS ist noch nicht bereit."); break;
+            case "countdown": await Until(() => Countdown.Left is null or 0, 86400, ""); break;
+            case "raid": await Until(() => !Twitch.Raiding, 120, ""); break;
+            default: await Task.Delay(TimeSpan.FromSeconds(Math.Clamp((double?)a["seconds"] ?? 1, 0, 600)), stop); break;
+        }
+    }
+    /// Buttons with two states that are on. shortcut: all are off after a restart of s1xdeck.
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Switched = new();
+
+    public static async Task All(IEnumerable<JsonNode> actions, string pick, string id = "")
     {
         var errors = new List<string>();
+        var list = actions.ToList();
+        static bool Is(JsonNode a, string type) => (string?)a["type"] == type;
+        var flow = id != "" && list.Any(a => Is(a, "wait")) && list.Any(a => Is(a, "stream") || Is(a, "wait") && !string.IsNullOrEmpty((string?)a["mode"])) ? new Flow { Of = list.Count } : null;
+        if (flow != null && !flows.TryAdd(id, flow)) { if (flows.TryGetValue(id, out var running)) running.Stop.Cancel(); return; }
+        // Whom to raid belongs to that action alone, not to a scene beside it.
+        var raid = pick.StartsWith("raid:") ? pick[5..] : null;
         // One dead target (OBS closed) must not stop the others (Discord).
-        foreach (var a in actions.ToList())
-            try { await Run(a, pick); }
+        foreach (var a in list)
+            try
+            {
+                if (flow != null) { flow.Step++; Server.BroadcastState(); flow.Stop.Token.ThrowIfCancellationRequested(); }
+                if (Is(a, "watch")) Watches.Press(id, (string?)a["mode"] == "down", (double?)a["minutes"] ?? 5);
+                else if (Is(a, "wait")) await Wait(a, flow?.Stop.Token ?? default);
+                else if (raid == "" && Is(a, "twitch") && (string?)a["mode"] == "raid") { } // "without a raid" was chosen
+                else await Run(a, raid == null ? pick : Is(a, "twitch") ? raid : "");
+            }
+            catch (OperationCanceledException) when (flow?.Stop.IsCancellationRequested == true) { flows.TryRemove(id, out _); throw new Exception("Ablauf abgebrochen."); }
             catch (Exception e) { Store.Log(e.ToString()); errors.Add(e.Message); }
+        if (flow != null) flows.TryRemove(id, out _);
         if (errors.Count > 0) throw new Exception(string.Join(" · ", errors.Distinct()));
     }
 
@@ -215,7 +263,7 @@ static class Actions
     static JsonNode? Tile(string? id) => Store.Cur.Pages.SelectMany(p => p!["tiles"]!.AsArray()).FirstOrDefault(t => (string?)t!["id"] == id);
 
     /// Must not happen by a touch in passing.
-    public static bool Risky(JsonNode tile) => tile["actions"]!.AsArray().Any(a => (string?)a!["type"] == "stream" || (string?)a["type"] == "twitch" && (string?)a["mode"] == "raid");
+    public static bool Risky(JsonNode tile) => tile["actions"]!.AsArray().Concat((tile["two"] as JsonObject)?["actions"] as JsonArray ?? []).Any(a => (string?)a!["type"] == "stream" || (string?)a["type"] == "twitch" && (string?)a["mode"] == "raid");
 
     public static async Task Run(JsonNode a, string pick)
     {
@@ -237,7 +285,9 @@ static class Actions
             case "text": await Keyboard.Type(Text("text")); break;
             case "sound": Sound.Play(Text("file"), (float?)a["volume"] ?? 1); break;
             case "stopsounds": Sound.StopAll(); break;
-            case "wait": await Task.Delay(TimeSpan.FromSeconds(Math.Clamp((double?)a["seconds"] ?? 1, 0, 600))); break;
+            case "panic": await Panic.Press(Text("name")); break;
+            case "speak": if (Text("mode") == "stop") Speech.Stop(); else if (Text("mode") is "chat" or "events") Speech.Set(new JsonObject { [Text("mode")] = !(Text("mode") == "chat" ? Store.Cur.Speak?.Chat ?? false : Store.Cur.Speak?.Events ?? false) }); else Speech.Say(Text("text"), own: true); break;
+            case "wait": await Wait(a, default); break;
             case "page" or "claude": break; // happens on the phone
             case "volume": Mixer.Change(Text("name"), Text("mode")); break;
             case "mic": Mixer.SetMic(Text("mode"), Text("name")); break;

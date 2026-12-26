@@ -42,6 +42,7 @@ static class Twitch
         poll = poll is { } p ? Left(p.Ends) : null, prediction = guess is { } g ? new { title = g.Title, locked = g.Locked, answers = g.Outcomes.Select(o => o.Title) } : null,
         ad = Left(ad), adAgain = Left(adAgain), raid = Left(raid), raiding, raider,
     };
+    public static bool Raiding => raid > DateTime.UtcNow;
     static int? Total(string what) => Stage.Totals.TryGetValue(what, out var n) ? n : null;
     static void Say(string text) => Server.Broadcast(new { t = "toast", text });
 
@@ -239,7 +240,7 @@ static class Twitch
             var id = me!.Id;
             object own = new { broadcaster_user_id = id };
             (string Type, string Version, object Condition)[] wanted = [("channel.follow", "2", new { broadcaster_user_id = id, moderator_user_id = id }), ("channel.subscribe", "1", own), ("channel.subscription.gift", "1", own), ("channel.subscription.message", "1", own), ("channel.cheer", "1", own),
-                ("channel.raid", "1", new { to_broadcaster_user_id = id }), ("channel.ad_break.begin", "1", own), ("channel.poll.begin", "1", own), ("channel.poll.progress", "1", own), ("channel.poll.end", "1", own), ("channel.prediction.begin", "1", own), ("channel.prediction.lock", "1", own), ("channel.prediction.end", "1", own)];
+                ("channel.raid", "1", new { to_broadcaster_user_id = id }), ("channel.raid", "1", new { from_broadcaster_user_id = id }), ("channel.ad_break.begin", "1", own), ("channel.poll.begin", "1", own), ("channel.poll.progress", "1", own), ("channel.poll.end", "1", own), ("channel.prediction.begin", "1", own), ("channel.prediction.lock", "1", own), ("channel.prediction.end", "1", own)];
             // All at once: Twitch hangs up when nothing is ordered within ten seconds. One that this channel may not have does not stop the others.
             var ordered = await Task.WhenAll(wanted.Select(async w =>
             {
@@ -294,6 +295,7 @@ static class Twitch
             case "channel.subscription.message": Sub((int?)e["cumulative_months"] ?? 0, (string?)e["message"]?["text"] ?? ""); break;
             case "channel.subscription.gift": Stage.Happen(new("subgift", Name(), (int?)e["total"] ?? 1)); break;
             case "channel.cheer": Stage.Happen(new("bits", Name(), (int?)e["bits"] ?? 0, "Bits", Text("message"))); break;
+            case "channel.raid" when Text("from_broadcaster_user_id") == me?.Id: (raid, raiding) = (default, ""); break; // everybody has gone over
             case "channel.raid": raider = Text("from_broadcaster_user_login"); Stage.Happen(new("raid", Name("from_broadcaster_user_name"), (int?)e["viewers"] ?? 0)); break;
             case "channel.ad_break.begin": ad = When("started_at").AddSeconds((int?)e["duration_seconds"] ?? 0); break;
             case "channel.poll.begin" or "channel.poll.progress" or "channel.poll.end":

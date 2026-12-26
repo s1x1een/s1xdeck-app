@@ -164,8 +164,8 @@ const served = [], pages = {
     for (const f of ["global.ini", "user.ini"]) fs.writeFileSync(path.join(obsHome, f), "[General]\nFirstRun=true\nEnableAutoUpdates=false\n");
     await part("Kamera", () => require("./kamera.js")());
     // With the made-up OBS and the made-up Twitch, each as a program of its own.
-    for (const [test, ...args] of [["anzeige", shots], ["buehne", ip, shots], ["twitch", ip, shots]])
-      await part(test, async () => assert.equal(spawnSync(process.execPath, [path.join(__dirname, test + ".js"), ...args.filter(Boolean)], { stdio: "inherit", timeout: 150000 }).status, 0, test));
+    for (const [test, ...args] of [["anzeige", shots], ["buehne", ip, shots], ["twitch", ip, shots], ["knoepfe", ip, shots], ["extras", ip, shots]])
+      await part(test, async () => assert.equal(await new Promise(done => spawn(process.execPath, [path.join(__dirname, test + ".js"), ...args.filter(Boolean)], { stdio: "inherit", timeout: 150000 }).on("exit", done)), 0, test));
     spawn(obsExe, ["--multi", "--disable-shutdown-check", "--disable-updater"], { cwd: path.dirname(obsExe), stdio: "ignore" });
   }
   await part("Song", async () => {
@@ -258,6 +258,15 @@ const served = [], pages = {
       assert(Math.abs(config().Lyrics.X - middle) <= 1, `rastet in der Mitte ein: ${config().Lyrics.X} statt ${middle}`);
       me.send({ t: "lyrics", move: false });
       await until(() => !me.state.lyrics.moving && !there("s1xdeck Raster"), "fest, Raster weg");
+      // In the stream stands the very picture of the screen: the same size to the pixel, also when it changes, and on when the screen shows none.
+      const ly = await b.newPage(), stood = () => ly.evaluate(() => { const i = document.querySelector("img"); return i ? [i.naturalWidth, i.naturalHeight, i.className, i.style.left, i.src.length] : null; });
+      await ly.goto("http://127.0.0.1:7619/lyrics"); await until(stood, "Songtext im Stream");
+      await until(async () => { const r = ps(`$r = (Find 's1xdeck Songtext').Current.BoundingRectangle; "$($r.Width) $($r.Height)"`).split(" ").map(Number), s = await stood(); return s && s[0] === r[0] && s[1] === r[1]; }, "genau so groß wie auf dem Bildschirm", 30000);
+      if (shots) { await ly.screenshot({ path: path.join(shots, "songtext-stream.png"), omitBackground: true }); ps("Shot 'songtext-vergleich'"); }
+      me.send({ t: "lyrics", look: "karaoke" }); const seen = new Set(); await until(async () => seen.add((await stood())?.[4]).size > 8, "Karaoke läuft auch im Stream", 15000);
+      me.send({ t: "lyrics", look: "xmas", spread: true }); await until(async () => /%$/.test((await stood())?.[3] ?? ""), "einzelne Wörter an ihrem Platz", 15000); if (shots) await ly.screenshot({ path: path.join(shots, "songtext-stream-woerter.png") });
+      me.send({ t: "lyrics", look: "plain", spread: false, only: true }); await until(() => !there("s1xdeck Songtext"), "nicht mehr auf dem Bildschirm"); const [, , , , was] = await stood(); await until(async () => { const s = await stood(); return s && s[4] !== was; }, "läuft im Stream weiter", 15000);
+      me.send({ t: "lyrics", only: false }); await until(() => there("s1xdeck Songtext"), "wieder auf dem Bildschirm", 9000); await ly.close(); ok("Songtext im Stream: dasselbe Bild wie auf dem Bildschirm, auch Karaoke und einzelne Wörter, auf Wunsch nur im Stream");
       me.send({ t: "lyrics", on: false });
       await until(() => !there("s1xdeck Songtext"), "Songtext aus");
       ok("Songtext über dem Bildschirm: gefunden mit passender Länge, läuft mit, lässt sich verschieben");

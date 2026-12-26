@@ -36,7 +36,9 @@ static class Pc
         {
             try { Stats = Read(hw); } catch (Exception e) { Store.Log("Sensoren: " + e.Message); }
             try { Speed = Internet(); } catch (Exception e) { Store.Log("Internet: " + e.Message); }
-            try { (Games, Song) = LookAtWindows(); } catch (Exception e) { Store.Log("Spiele: " + e.Message); }
+            try { var before = Games;
+            (Games, Song) = LookAtWindows();
+            foreach (var started in Games.Except(before)) Auto.Happened("game", 1, started); } catch (Exception e) { Store.Log("Spiele: " + e.Message); }
             try { Mixer.Read(); } catch (Exception e) { Store.Log("Lautstärke: " + e.Message); }
             await Task.Delay(2000);
         }

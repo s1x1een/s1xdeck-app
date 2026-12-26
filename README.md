@@ -9,7 +9,7 @@ A free stream deck on your phone. `s1xdeck` runs on your Windows PC, your phone 
 ## What it does
 
 - **Live with OBS:** one button starts the stream and the recording and stops your sounds, another ends both. All your scenes as a list or one button each, switch mics. Your stream key stays in OBS, s1xdeck never needs it.
-- **Stream overlays for OBS:** alerts, goal, countdown that switches the scene, counters, latest people, wheel, camera frame, social bar and a poll in the chat. Each with its own address that only works on your PC, with preview and “Test”.
+- **Stream overlays for OBS and TikTok LIVE Studio:** alerts, goal, countdown that switches the scene, counters, latest people, wheel, camera frame, social bar and a poll in the chat. Each with its own address that only works on your PC, with preview and “Test”.
 - **Twitch:** title and category, marker, poll, prediction, raid, shoutout, ads with the time left, chat rules and ready-made messages by button. Connect once under Settings → Twitch.
 - **One live chat** from Twitch, YouTube and TikTok, on the phone, in its own window and as a see-through overlay for the stream. Right-click a person to see only their messages, or to ban them or time them out in the platform's own view.
 - **Music:** Spotify in the stream as an overlay with cover, song, artist and time left. Lyrics on your own screen over your game: line by line, as karaoke or as single words over the whole screen, in seven styles.
@@ -18,6 +18,7 @@ A free stream deck on your phone. `s1xdeck` runs on your Windows PC, your phone 
 - **Discord:** mute, deafen, camera, screen share, hang up, soundboard. Switch between several cameras with one key, even in the middle of a call.
 - **Mixer:** a slider for the PC, the mic and every program that makes a sound right now. The channels of OBS stand below. Delete channels and whole categories or change their order. Mute all mics at once, choose mic and output from a list.
 - **Claude Code:** read and write your chats on the phone, see what Claude is doing, allow or deny. Keep an eye on the limit of your plan.
+- **Panic button, runs, automation:** one press mutes the mic, turns the camera off and shows the pause scene. Start and end of the stream run as one chain. Rules like “a raid comes, a sound plays”. Reads chat and bits aloud with a word filter. Warns on the phone about a muted mic or lost frames.
 - **As many buttons as you like**, in any size, with your own pictures and several actions each. Also triggered by keys on the PC, for example the number pad. Right-click once to choose quickly, twice to edit. On the phone: tap, drag, pull bigger.
 - **Send pages:** hold a page at the top or right-click it, then send it to friends as a code or a file. Programs, devices and keys of your PC do not go along, and whoever adds it sees first what every button does.
 - **Several phones**, each with its own dashboard and its own choice of what s1xdeck opens with. Android phones also work by cable without Wi-Fi, as many as you have ports. The app remembers several PCs. Save your deck as a file and load it on another PC.

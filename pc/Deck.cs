@@ -10,9 +10,12 @@ static class Deck
     /// The deck from before the last loading.
     public static readonly string Before = Path.Combine(Store.Dir, "deck-vorher.s1xdeck");
 
+    /// All a button can do: when it is tapped, tapped twice, held down, and in its second state.
+    public static IEnumerable<JsonObject> Actions(JsonNode tile) => new[] { tile["actions"], tile["twice"], tile["long"], (tile["two"] as JsonObject)?["actions"] }.OfType<JsonArray>().SelectMany(a => a).OfType<JsonObject>();
+
     static IEnumerable<(JsonObject In, string Key)> Files(JsonArray pages) =>
         from tile in pages.SelectMany(p => p!["tiles"]!.AsArray())
-        from place in tile!["actions"]!.AsArray().Where(a => (string?)a!["type"] == "sound").Select(a => (a!.AsObject(), "file")).Append((tile.AsObject(), "image"))
+        from place in Actions(tile!).Where(a => (string?)a["type"] == "sound").Select(a => (a, "file")).Append((tile!.AsObject(), "image")).Concat(tile["two"] is JsonObject two ? [(two, "image")] : [])
         where place.Item1[place.Item2] is JsonValue v && v.TryGetValue<string>(out var name) && name != ""
         select place;
 

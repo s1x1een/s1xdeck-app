@@ -9,7 +9,7 @@ const TWITCH = { // mode: [name in the list, icon, label, what it starts with]
 };
 const twitchMake = mode => ({ type: "twitch", mode, ...TWITCH[mode][3] }), twitchReady = () => Object.keys(TWITCH).map(mode => [TWITCH[mode][0], TWITCH[mode][1], [twitchMake(mode)], mode === "raid", TWITCH[mode][2]]);
 /** Going live, ending it and sending everybody away must not happen by a touch in passing. */
-const risky = t => t.actions.some(a => a.type === "stream" || a.type === "twitch" && a.mode === "raid");
+const risky = t => [...t.actions, ...t.two?.actions ?? []].some(a => a.type === "stream" || a.type === "twitch" && a.mode === "raid");
 
 const short = s => `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`;
 /** [can it work, is it on, what stands on the button] */
@@ -25,19 +25,20 @@ function twitchLamp(a) {
 
 /** Buttons that have to ask something first. True: it is being asked. */
 function twitchAsk(t, e) {
-  const a = t.actions.find(a => a.type === "twitch"), s = state.twitch, press = pick => send({ t: "press", id: t.id, pick });
+  if (state.flows?.[t.id]) return false; // the press stops the run
+  const a = t.actions.find(a => a.type === "twitch" && ["raid", "prediction"].includes(a.mode)), s = state.twitch, press = pick => send({ t: "press", id: t.id, pick });
   if (a?.mode === "prediction" && s.prediction) {
     menu(e, s.prediction.title, ...s.prediction.answers.map((name, i) => [document.createTextNode(`🏆 ${name}`), () => press("win:" + i)]), ...s.prediction.locked ? [] : [["Jetzt schließen, keiner kann mehr setzen", () => press("lock")]], ["Abbrechen, alle bekommen ihre Punkte zurück", () => press("cancel")]);
     return true;
   }
-  if (a?.mode === "raid" && !a.name && !(s.raid > 0)) { raidFrom = { t, e }; send({ t: "twitch", do: "friends" }); return true; }
+  if (a?.mode === "raid" && !a.name && !(s.raid > 0) && (s.name || t.actions.length === 1)) { raidFrom = { t, e }; send({ t: "twitch", do: "friends" }); return true; }
 }
 let raidFrom, games = { text: "", list: [] }, titleDraft = null;
 function twitchFriends(list) {
   if (!raidFrom) return;
   const { t, e } = raidFrom; raidFrom = null;
-  const go = pick => pick && send({ t: "press", id: t.id, pick });
-  menu(e, "Wen willst du raiden?", ...list.slice(0, 12).map(f => [document.createTextNode(`${f.name} · ${f.game} · ${f.viewers}`), () => go(f.id)]), ["Namen eintippen …", () => go(prompt(tr("Name des Twitch-Kanals")))]);
+  const go = pick => pick != null && send({ t: "press", id: t.id, pick: "raid:" + pick });
+  menu(e, "Wen willst du raiden?", ...list.slice(0, 12).map(f => [document.createTextNode(`${f.name} · ${f.game} · ${f.viewers}`), () => go(f.id)]), ["Namen eintippen …", () => go(prompt(tr("Name des Twitch-Kanals")) || null)], t.actions.length > 1 && ["Ohne Raid", () => go("")]);
 }
 /** A field that looks for categories on Twitch while one types. */
 function gameField(now, set) {
@@ -49,7 +50,7 @@ function gameField(now, set) {
 
 function twitchFields(a, t, change, again) {
   const area = (name, key, hint) => field(name, el("textarea", { rows: 3, maxlength: 400, placeholder: hint, onchange: change((v, e) => a[key] = v) }, a[key] ?? "")), text = (name, key, most, hint) => field(name, input(a[key] ?? "", change(v => a[key] = v), { maxlength: most, placeholder: hint })), number = (name, key, min, max) => field(name, input(a[key], change(v => a[key] = Math.min(max, Math.max(min, +v || min))), { type: "number", inputmode: "numeric", min, max }));
-  return [field("Was", choose(a.mode, Object.entries(TWITCH).map(([k, [name]]) => [k, name]), again(mode => { const i = t.actions.indexOf(a); t.actions[i] = twitchMake(mode); if (mode === "raid") t.hold = true; }))),
+  return [field("Was", choose(a.mode, Object.entries(TWITCH).map(([k, [name]]) => [k, name]), again(mode => { for (const k in a) delete a[k]; Object.assign(a, twitchMake(mode)); }))),
     !state.twitch.name && el("p", { class: "hint" }, "Dafür musst du Twitch einmal verbinden: Einstellungen → Twitch."),
     { title: () => [text("Titel (leer: bleibt)", "title", 140), gameField(a.gameName, change((id, name) => { a.game = id; a.gameName = name; }))], marker: () => text("Notiz (muss nicht)", "text", 140),
       poll: () => [text("Frage", "title", 60), area("Antworten, eine pro Zeile (2 bis 5)", "answers", tr("Ja\nNein")), number("Sekunden", "seconds", 15, 1800)], prediction: () => [text("Frage", "title", 45), area("Antworten, eine pro Zeile (2 bis 10)", "answers", tr("Ja\nNein")), number("Sekunden zum Setzen", "seconds", 1, 1800), el("p", {}, "Läuft sie, fragt der Knopf beim nächsten Drücken, wer gewonnen hat.")],

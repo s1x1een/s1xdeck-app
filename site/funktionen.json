@@ -56,6 +56,28 @@
    ]
   },
   {
+   "zeichen": "shield-alert",
+   "de": [
+    "Panik-Knopf",
+    "Mikro stumm, Kamera aus, Pause. Halten bringt alles zurück."
+   ],
+   "en": [
+    "Panic button",
+    "Mic muted, camera off, pause. Holding brings it all back."
+   ]
+  },
+  {
+   "zeichen": "zap",
+   "de": [
+    "Automatik",
+    "Raid kommt, Sound spielt, Szene wechselt."
+   ],
+   "en": [
+    "Automation",
+    "A raid comes, a sound plays, the scene changes."
+   ]
+  },
+  {
    "zeichen": "headphones",
    "de": [
     "Discord steuern",
@@ -195,12 +217,16 @@
     {
      "de": "Fernsteuerung von OBS auf einen Klick einrichten",
      "en": "Sets up the OBS remote control in one click"
+    },
+    {
+     "de": "Filter, Szenen-Übergänge und Studio-Modus",
+     "en": "Filters, scene transitions and studio mode"
     }
    ]
   },
   {
-   "de": "Stream-Overlays für OBS",
-   "en": "Stream overlays for OBS",
+   "de": "Stream-Overlays für OBS und TikTok LIVE Studio",
+   "en": "Stream overlays for OBS and TikTok LIVE Studio",
    "liste": [
     {
      "de": "Alerts für Follow, Sub, Bits und Raid mit eigenem Bild, Sound und Text",
@@ -237,6 +263,10 @@
     {
      "de": "Uhr, Live-Zeit, Aufnahme und Spielzeit im Stream",
      "en": "Clock, live time, recording and playtime on stream"
+    },
+    {
+     "de": "Songtext im Stream, genau wie auf deinem Bildschirm",
+     "en": "Lyrics on stream, exactly as on your screen"
     }
    ]
   },
@@ -271,6 +301,32 @@
     {
      "de": "Zuschauer, Follower und Subs live auf dem Knopf",
      "en": "Viewers, followers and subs live on the button"
+    }
+   ]
+  },
+  {
+   "de": "Automatik und Sicherheit",
+   "en": "Automation and safety",
+   "liste": [
+    {
+     "de": "Panik-Knopf: Mikro, Kamera und Szene mit einem Druck",
+     "en": "Panic button: mic, camera and scene with one press"
+    },
+    {
+     "de": "Start-Ablauf und End-Ablauf für deinen Stream",
+     "en": "Start run and end run for your stream"
+    },
+    {
+     "de": "Regeln: Wenn etwas passiert, läuft eine Aktion",
+     "en": "Rules: when something happens, an action runs"
+    },
+    {
+     "de": "Chat, Subs und Bits vorlesen, mit Wortfilter und Stopp",
+     "en": "Read chat, subs and bits aloud, with word filter and stop"
+    },
+    {
+     "de": "Warnung bei stummem Mikro, verlorenen Bildern und Abbruch",
+     "en": "Warning for a muted mic, lost frames and a lost connection"
     }
    ]
   },
@@ -499,6 +555,38 @@
     {
      "de": "Seiten als Code oder Datei an Freunde schicken",
      "en": "Send pages to friends as a code or a file"
+    },
+    {
+     "de": "Timer und Stoppuhr direkt auf dem Knopf",
+     "en": "Timer and stopwatch right on the button"
+    },
+    {
+     "de": "Zwei Zustände mit eigenem Bild, eigener Farbe und Aktion",
+     "en": "Two states with a picture, color and action of their own"
+    },
+    {
+     "de": "Doppelt tippen und lange drücken mit eigener Aktion",
+     "en": "Double tap and long press with an action of their own"
+    },
+    {
+     "de": "Drehregler: drehen für die Lautstärke, antippen für stumm",
+     "en": "Knobs: turn for volume, tap to mute"
+    },
+    {
+     "de": "Über 2000 Symbole mit Suche, dazu eigene Bilder und GIFs",
+     "en": "Over 2000 symbols with search, plus your own pictures and GIFs"
+    },
+    {
+     "de": "Ordner in Ordnern",
+     "en": "Folders in folders"
+    },
+    {
+     "de": "Rückgängig beim Bearbeiten",
+     "en": "Undo while editing"
+    },
+    {
+     "de": "Fertige Seiten: Gaming, Just Chatting, TikTok LIVE",
+     "en": "Ready-made pages: gaming, Just Chatting, TikTok LIVE"
     }
    ]
   },

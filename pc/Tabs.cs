@@ -12,7 +12,7 @@ static class Tabs
 {
     const string mark = "S1XT1.";
     static readonly HashSet<string> types = ["source", "scene", "mute", "stream", "record", "replay", "vcam", "dmute", "ddeaf", "dcam", "dshare", "dleave", "cam", "view", "dcamdev", "micdev", "outdev", "dsound", "mic", "volume", "sound", "stopsounds",
-        "open", "text", "key", "music", "medal", "lyrics", "timer", "stage", "twitch", "overlay", "pc", "page", "claude", "wait"];
+        "open", "text", "key", "music", "medal", "lyrics", "timer", "stage", "twitch", "watch", "panic", "speak", "filter", "transition", "studio", "overlay", "pc", "page", "claude", "wait"];
     static readonly HashSet<string> widgets = ["cpu", "cpuTemp", "gpu", "gpuTemp", "ram", "claude5", "claudeWeek", "game", "song", "live", "rec", "timer", "play", "net", "lost", "clock", "viewers", "followers", "subs", "chat", "mixer", "cams", "scenes"];
 
     static string Word(JsonNode? from, string key, int most = 300) => ((from as JsonObject)?[key] as JsonValue)?.TryGetValue<string>(out var v) == true ? v[..Math.Min(v.Length, most)] : "";
@@ -50,6 +50,10 @@ static class Tabs
             };
             if (Flag(t, "hold")) o["hold"] = true;
             if (Flag(t, "small")) o["small"] = true;
+            if (Flag(t, "knob")) o["knob"] = true;
+            static JsonArray Actions(JsonNode? list) => new([.. (list as JsonArray ?? []).Take(30).Select(Action).OfType<JsonNode>()]);
+            foreach (var way in new[] { "twice", "long" }) if (t[way] is JsonArray { Count: > 0 } more) o[way] = Actions(more);
+            if (t["two"] is JsonObject two) o["two"] = new JsonObject { ["label"] = Word(two, "label", 60), ["icon"] = Word(two, "icon", 30), ["color"] = Color(two), ["image"] = Word(two, "image", 120), ["actions"] = Actions(two["actions"]) };
             foreach (var key in new[] { "image", "fader" }) if (Word(t, key, 120) is { Length: > 0 } v) o[key] = v;
             foreach (var key in new[] { "hide", "order" }) if (t[key] is JsonArray list) o[key] = new JsonArray([.. list.Take(60).OfType<JsonValue>().Select(v => v.TryGetValue<string>(out var s) ? s : "").Where(s => s is { Length: > 0 and < 120 }).Select(s => (JsonNode)s)]);
             tiles.Add(o);
@@ -66,7 +70,8 @@ static class Tabs
         foreach (var t in page["tiles"]!.AsArray())
         {
             t!.AsObject().Remove("image");
-            foreach (var a in t["actions"]!.AsArray()) a!.AsObject().Remove("file");
+            (t["two"] as JsonObject)?.Remove("image");
+            foreach (var a in Deck.Actions(t)) a.Remove("file");
             foreach (var (key, plain) in new[] { ("w", "1"), ("h", "1"), ("label", ""), ("icon", ""), ("color", ""), ("widget", "") }) if (t[key]!.ToString() == plain) t.AsObject().Remove(key); // shorter
         }
         using var small = new MemoryStream();

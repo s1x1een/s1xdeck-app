@@ -26,7 +26,11 @@ module.exports = (cameras, port = 4455) => {
     CreateInput: d => { me.inputs.push({ name: d.inputName, kind: d.inputKind, settings: { ...d.inputSettings }, filters: [] }); return { sceneItemId: add(d.sceneName, d.inputName, d.sceneItemEnabled).id }; },
     RemoveInput: d => { me.inputs = me.inputs.filter(i => i.name !== d.inputName); for (const s in me.scenes) me.scenes[s] = me.scenes[s].filter(i => i.source !== d.inputName); return {}; },
     CreateSceneItem: d => ({ sceneItemId: add(d.sceneName, d.sourceName, d.sceneItemEnabled).id }),
-    GetSourceFilterList: d => ({ filters: input(d.sourceName).filters }),
+    GetInputMute: d => { const i = input(d.inputName); return i?.kind === "wasapi_input_capture" && { inputMuted: !!i.muted }; }, SetInputMute: d => { input(d.inputName).muted = d.inputMuted; return {}; },
+    GetSourceFilterList: d => ({ filters: input(d.sourceName)?.filters ?? [] }),
+    GetSourceFilter: d => input(d.sourceName)?.filters.find(f => f.filterName === d.filterName), SetSourceFilterEnabled: d => { input(d.sourceName).filters.find(f => f.filterName === d.filterName).filterEnabled = d.filterEnabled; return {}; },
+    GetSceneTransitionList: () => ({ currentSceneTransitionName: me.transition ?? "Schnitt", transitions: ["Schnitt", "Überblenden"].map(transitionName => ({ transitionName })) }), SetCurrentSceneTransition: d => { me.transition = d.transitionName; return {}; },
+    GetStudioModeEnabled: () => ({ studioModeEnabled: !!me.studio }), SetStudioModeEnabled: d => { me.studio = d.studioModeEnabled; return {}; }, SetCurrentPreviewScene: d => { me.preview = d.sceneName; return {}; }, TriggerStudioModeTransition: () => { if (!me.studio) return; me.onAir = me.preview; return {}; },
     CreateSourceFilter: d => { input(d.sourceName).filters.push({ filterName: d.filterName, filterKind: d.filterKind, filterSettings: d.filterSettings }); return {}; },
     GetSceneItemTransform: d => { const i = item(d); if (!i) return; const t = i.transform, [w, h] = size(i), free = t.boundsType === "OBS_BOUNDS_NONE"; return { sceneItemTransform: { ...t, sourceWidth: w, sourceHeight: h, width: free ? w * t.scaleX : t.boundsWidth, height: free ? h * t.scaleY : t.boundsHeight } }; },
     SetSceneItemTransform: d => { const t = d.sceneItemTransform; if (t.boundsWidth < 1 || "sourceWidth" in t) return; Object.assign(item(d).transform, t); return {}; },
@@ -34,7 +38,8 @@ module.exports = (cameras, port = 4455) => {
     SetSceneItemEnabled: d => { item(d).on = d.sceneItemEnabled; return {}; },
     GetInputPropertiesListPropertyItems: d => input(d.inputName) && { propertyItems: [...cameras, "OBS Virtual Camera"].map(n => ({ itemName: n, itemValue: device(n) })) },
     GetVideoSettings: () => ({ baseWidth: 1920, baseHeight: 1080 }),
-    GetStreamStatus: () => ({ ...off, outputActive: me.live, outputDuration: Date.now() - (me.since ?? Date.now()), outputSkippedFrames: me.skipped ?? 0, outputTotalFrames: me.frames ?? 0 }), GetRecordStatus: () => me.records ? { outputActive: true, outputDuration: Date.now() - me.records } : off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; }, StopVirtualCam: () => { me.vcam = false; return {}; },
+    StartStream: () => { me.live = true; me.since = Date.now(); setTimeout(() => me.event("StreamStateChanged", { outputState: "OBS_WEBSOCKET_OUTPUT_STARTED" }), 60); return {}; }, StopStream: () => { me.live = false; setTimeout(() => me.event("StreamStateChanged", { outputState: "OBS_WEBSOCKET_OUTPUT_STOPPED" }), 60); return {}; },
+    GetStreamStatus: () => ({ ...off, outputActive: me.live, outputReconnecting: !!me.again, outputDuration: Date.now() - (me.since ?? Date.now()), outputSkippedFrames: me.skipped ?? 0, outputTotalFrames: me.frames ?? 0 }), GetRecordStatus: () => me.records ? { outputActive: true, outputDuration: Date.now() - me.records } : off, GetVirtualCamStatus: () => ({ outputActive: me.vcam }), StartVirtualCam: () => { me.vcam = true; return {}; }, StopVirtualCam: () => { me.vcam = false; return {}; },
     GetSceneCollectionList: () => ({ currentSceneCollectionName: me.collection, sceneCollections: me.collections }), CreateSceneCollection: d => load(d.sceneCollectionName), SetCurrentSceneCollection: d => load(d.sceneCollectionName),
   };
   const server = new wsServer({ port, host: "127.0.0.1" });
@@ -50,11 +55,11 @@ module.exports = (cameras, port = 4455) => {
       if (/^(Create|Remove|Set)(?!.*Collection)/.test(d.requestType)) write();
       const answer = answers[d.requestType]?.(d.requestData ?? {});
       say(7, { requestType: d.requestType, requestId: d.requestId, requestStatus: { result: !!answer, code: answer ? 100 : 600, comment: answer ? undefined : "gibt es nicht" }, responseData: answer });
-      if (/^(Create|Remove|Set|Start)/.test(d.requestType)) say(5, { eventType: "SceneItemEnableStateChanged", eventIntent: 128, eventData: {} });
+      if (/^(Create|Remove|Set|Start|Trigger)/.test(d.requestType)) say(5, { eventType: d.requestType === "SetSourceFilterEnabled" ? "SourceFilterEnableStateChanged" : "SceneItemEnableStateChanged", eventIntent: 128, eventData: {} });
     });
   });
   const seen = scene => (me.scenes[scene] ?? []).filter(i => i.on).map(i => i.source);
-  return Object.assign(me, { device, seen, item: (scene, source) => me.scenes[scene]?.find(i => i.source === source), file: () => back() || JSON.parse(fs.readFileSync(file(collection))), event: () => { for (const c of me.clients) c.send(JSON.stringify({ op: 5, d: { eventType: "x", eventData: {} } })); },
+  return Object.assign(me, { device, seen, item: (scene, source) => me.scenes[scene]?.find(i => i.source === source), file: () => back() || JSON.parse(fs.readFileSync(file(collection))), event: (eventType = "x", eventData = {}) => { for (const c of me.clients) c.send(JSON.stringify({ op: 5, d: { eventType, eventData } })); },
     add: (scene, name, kind, settings, transform) => { me.inputs.push({ name, kind, settings, filters: [] }); Object.assign(add(scene, name, true).transform, transform); },
     close: () => new Promise(r => { clearTimeout(gone); for (const f of fs.readdirSync(dir).filter(f => /^s1xdeck_(Test|_kurz_)/.test(f))) fs.unlinkSync(path.join(dir, f)); for (const c of me.clients) c.terminate(); server.close(r); }) });
 };

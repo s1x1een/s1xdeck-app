@@ -9,7 +9,7 @@ Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Window
 ## Was geht
 
 - **Live mit OBS:** ein Knopf startet Stream und Aufnahme und stoppt deine Sounds, ein anderer beendet beides. Alle Szenen als Liste oder je ein Knopf, Mikros wechseln. Dein Stream-Schlüssel bleibt in OBS, s1xdeck braucht ihn nie.
-- **Stream-Overlays für OBS:** Alerts, Ziel, Countdown mit Szenenwechsel, Zähler, letzte Personen, Glücksrad, Cam-Rahmen, Social-Leiste und Umfrage im Chat. Jedes mit eigener Adresse, die nur auf deinem PC geht, mit Vorschau und „Testen“.
+- **Stream-Overlays für OBS und TikTok LIVE Studio:** Alerts, Ziel, Countdown mit Szenenwechsel, Zähler, letzte Personen, Glücksrad, Cam-Rahmen, Social-Leiste und Umfrage im Chat. Jedes mit eigener Adresse, die nur auf deinem PC geht, mit Vorschau und „Testen“.
 - **Twitch:** Titel und Kategorie, Marker, Umfrage, Vorhersage, Raid, Shoutout, Werbung mit Restzeit, Chat-Regeln und fertige Nachrichten per Knopf. Einmal verbinden unter Einstellungen → Twitch.
 - **Ein Live-Chat** aus Twitch, YouTube und TikTok, am Handy, in einem eigenen Fenster und als durchsichtiges Overlay für den Stream. Rechtsklick auf eine Person: nur ihre Nachrichten zeigen, oder bannen und Timeout in der Ansicht der Plattform.
 - **Musik:** Spotify im Stream als Overlay mit Cover, Lied, Künstler und Restzeit. Songtext auf deinem Bildschirm, auch über dem Spiel: Zeile für Zeile, als Karaoke oder als einzelne Wörter über den ganzen Bildschirm, in sieben Stilen.
@@ -18,6 +18,7 @@ Ein kostenloses Stream Deck auf deinem Handy. `s1xdeck` läuft auf deinem Window
 - **Discord:** Mikro, Ton, Kamera, Bildschirm teilen, auflegen, Soundboard. Mit einer Taste zwischen mehreren Kameras wechseln, auch mitten im Anruf.
 - **Mischpult:** ein Regler für den PC, das Mikro und jedes Programm, das gerade Ton macht. Die Kanäle von OBS stehen darunter. Kanäle und ganze Kategorien lassen sich löschen und umsortieren. Alle Mikros auf einmal stumm, Mikro und Ausgabe aus einer Liste wählen.
 - **Claude Code:** deine Chats am Handy lesen und schreiben, sehen was Claude gerade macht, erlauben oder ablehnen. Das Limit deines Abos im Blick.
+- **Panik-Knopf, Abläufe, Automatik:** ein Druck macht Mikro stumm, Kamera aus und zeigt die Pause-Szene. Start und Ende vom Stream laufen als eine Kette. Regeln wie „Raid kommt, Sound spielt“. Chat und Bits vorlesen mit Wortfilter. Warnung am Handy bei stummem Mikro oder verlorenen Bildern.
 - **So viele Knöpfe, wie du willst**, in jeder Größe, mit eigenen Bildern und mehreren Aktionen. Auch über Tasten am PC, zum Beispiel den Nummernblock. Einmal Rechtsklick wählt schnell aus, zweimal bearbeitet. Am Handy antippen, ziehen und vergrößern.
 - **Seiten verschicken:** oben auf eine Seite lange drücken oder Rechtsklick, dann als Code oder Datei an Freunde. Programme, Geräte und Tasten von deinem PC gehen nicht mit, und wer sie einfügt, sieht vorher, was jeder Knopf macht.
 - **Mehrere Handys**, jedes mit eigenem Dashboard und eigener Wahl, womit s1xdeck sich öffnet. Android geht auch am Kabel ohne WLAN, so viele Handys, wie du Anschlüsse hast. Die App merkt sich mehrere PCs. Dein Deck als Datei speichern und auf einem anderen PC laden.

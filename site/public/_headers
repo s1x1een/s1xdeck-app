@@ -8,3 +8,7 @@
 /s1xdeck.apk
   Content-Type: application/vnd.android.package-archive
   Cache-Control: no-cache
+/live
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; frame-src http://127.0.0.1:7619; connect-src http://127.0.0.1:7619; base-uri 'none'

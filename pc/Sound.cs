@@ -41,6 +41,19 @@ static class Sound
         }
     }
 
+    /// Plays until the end or until it is told to stop, on the same outputs as the sounds of the deck.
+    public static async Task Speak(WaveStream sound, float volume, CancellationToken stop)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var output = new WasapiPlayerBuilder().WithDevice(Active().Find(d => d.ID == Store.Cur.Device) ?? Default()).WithSharedMode().Build();
+        output.Init(new VolumeSampleProvider(sound.ToSampleProvider()) { Volume = volume });
+        output.PlaybackStopped += (_, _) => done.TrySetResult();
+        using var _ = stop.Register(output.Stop);
+        output.Play();
+        await done.Task;
+        stop.ThrowIfCancellationRequested();
+    }
+
     public static void StopAll() { foreach (var o in playing.Keys) o.Stop(); }
 
     public static object[] Devices()

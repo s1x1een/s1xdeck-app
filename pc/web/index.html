@@ -16,9 +16,11 @@
 <header>
   <img src="/icon.png" alt="" width="28" height="28"><b id="brand">s<i>1</i>xdeck</b>
   <nav id="tabs" aria-label="Seiten"></nav>
+  <button id="undo" class="tool" hidden aria-label="Rückgängig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button id="edit" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span>Bearbeiten</span></button>
   <button id="settings" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span>Einstellungen</span></button>
 </header>
+<div id="warn" role="alert" hidden></div>
 
 <main id="main"><div id="grid"></div></main>
 <div id="bar" role="toolbar" aria-label="Knopf bearbeiten" hidden></div>
@@ -78,6 +80,8 @@
 <script src="/stage.js"></script>
 <script src="/stageui.js"></script>
 <script src="/twitchui.js"></script>
+<script src="/more.js"></script>
+<script src="/auto.js"></script>
 <script src="/en.js"></script>
 <script src="/app.js"></script>
 </html>

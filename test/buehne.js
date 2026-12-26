@@ -23,13 +23,15 @@ run(async me => {
     // ---- who may see them ----
     const evil = '<img src=x onerror=alert(1)>', goal = await add("goal", { title: evil, what: "own", goal: 50, size: 9999, color: "red;}", back: "quatsch", name: "Prüfung" }), way = new URL(of(goal).url);
     assert.deepEqual([way.hostname, way.search, of(goal).url.includes(token), of(goal).look.size, of(goal).look.color, of(goal).look.back], ["127.0.0.1", "", false, 160, "", "dark"], "Adresse ohne Schlüssel, Unsinn abgelehnt");
-    for (const url of ["/overlay", "/song", "/numbers", way.pathname]) {
+    for (const url of ["/overlay", "/song", "/numbers", "/lyrics", way.pathname]) {
       assert.equal(await ask("127.0.0.1", url), 200, url + " auf diesem PC"); assert.equal(await ask(ip, url), 404, url + " aus dem Netz"); assert.equal(await ask(ip, `${url}?t=${token}`), 404, url + " aus dem Netz, auch mit Schlüssel");
       assert.equal(await ask("127.0.0.1", url, { Host: "boese.example:7619" }), 404, url + " unter fremdem Namen");
     }
     assert.equal(await ask("127.0.0.1", "/ows?w=chat", { Origin: "http://127.0.0.1:7619" }, true), 101, "eigene Seite");
     assert.equal(await ask("127.0.0.1", "/ows?w=chat", { Origin: "https://boese.example" }, true), 404, "fremde Webseite im Browser hört nicht mit"); assert.equal(await ask(ip, "/ows?w=chat", {}, true), 404, "aus dem Netz"); assert.equal(await ask("127.0.0.1", "/ows?w=chat", { Host: "boese.example:7619" }, true), 404, "fremder Name");
     assert.equal(await new Promise(done => { new WebSocket("ws://127.0.0.1:7619/ws").onclose = e => done(e.code); }), 4401, "Steuern geht nicht ohne Schlüssel"); assert.equal(await ask("127.0.0.1", "/o-media/" + encodeURIComponent("../config.json")), 404, "keine anderen Dateien");
+    // TikTok LIVE Studio puts the page into a frame of its own. The deck itself never lets itself be put into one.
+    const framed = async url => (await fetch("http://127.0.0.1:7619" + url)).headers.get("x-frame-options"); assert.deepEqual([await framed("/lyrics"), await framed(way.pathname), await framed("/")], [null, null, "DENY"]);
     ok("Adressen: ohne Schlüssel, nur von diesem PC, keine fremde Webseite, nichts zu steuern");
 
     // ---- goal: moves with the button, words stay words ----
@@ -87,6 +89,12 @@ run(async me => {
     // ---- into OBS, and addresses from before ----
     obs.onAir = "Szene"; tell("obs", { id: goal }); await until(() => obs.inputs.some(i => i.settings.url === of(goal).url), "in OBS"); const source = obs.inputs.find(i => i.settings.url === of(goal).url); assert.equal(source.kind, "browser_source"); assert.deepEqual([source.settings.width, source.settings.height], [900, 170]);
     obs.inputs.push({ name: "s1xdeck Chat", kind: "browser_source", settings: { url: `http://127.0.0.1:7619/overlay?t=${token}` }, filters: [] }); for (const c of obs.clients) c.close?.(); await until(() => obs.inputs.find(i => i.name === "s1xdeck Chat").settings.url === "http://127.0.0.1:7619/overlay", "alter Schlüssel verschwindet aus OBS", 15000); ok("In OBS mit einem Klick, alte Adressen mit Schlüssel werden ersetzt");
+
+    // ---- TikTok LIVE Studio: the address with a dot in it, and the page of the website around it ----
+    const live = await b.newPage({ viewport: { width: 900, height: 170 } }); live.on("pageerror", e => errors.push(e.message)); await live.goto(of(goal).url + "#tiktok.studio"); await live.waitForSelector(".st-goal"); const site = path.join(__dirname, "../site/public");
+    await live.route("https://s1xdeck.pages.dev/**", r => { const u = new URL(r.request().url()); return r.fulfill(u.pathname === "/live" ? { contentType: "text/html", body: fs.readFileSync(site + "/live.html", "utf8") } : { contentType: "text/javascript", body: fs.readFileSync(site + "/live.js", "utf8") }); });
+    await live.context().grantPermissions(["local-network-access"], { origin: "https://s1xdeck.pages.dev" }).catch(() => { }); await live.goto("https://s1xdeck.pages.dev/live?o=" + encodeURIComponent(way.pathname)); await live.frameLocator("iframe").locator(".st-goal").waitFor(); await picture(live, "https");
+    await live.goto("https://s1xdeck.pages.dev/live?o=" + encodeURIComponent("/?t=x")); await wait(600); assert.equal(await live.locator("iframe").count(), 0, "nur Overlays, nicht das Deck"); await live.close(); ok("TikTok LIVE Studio: Adresse mit Punkt und Ersatz-Adresse mit https zeigen dasselbe Overlay");
 
     // ---- settings on the PC: change it and see it at once ----
     const pc = await b.newPage({ viewport: { width: 1180, height: 860 } }); pc.setDefaultTimeout(6000); pc.on("pageerror", e => errors.push(e.message)); pc.on("dialog", d => d.accept()); await pc.goto(`http://127.0.0.1:7619/?t=${token}`); await pc.waitForFunction(() => state && pages.length && stage.list.length); await pc.evaluate(id => { for (const d of [note, language]) { d.close(); d.showModal = () => { }; } section = "stage"; stageOpen = id; openPanel("settings"); }, goal);

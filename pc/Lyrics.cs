@@ -9,8 +9,9 @@ namespace S1xDeck;
 /// Look: "xmas" (letters with snow on them), "plain" (soft shadow), "outline" (thick rim), "karaoke" (fills up with the song), "glow", "dark" or "color" (on a field). Rows: 1, 2 (the next line too) or 3 (also the one before).
 /// Spread: single words, one after the other from left to right and on downwards, over the whole screen.
 /// Strong: 20 to 100 percent, less lets the game through. Soft: a new line comes in softly.
+/// Only: in the stream, but not on the own screen.
 /// Shift: seconds earlier (+) or later (-). X, Y: middle of the upper edge on the screen.
-record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Rows = 2, double Shift = 0, string Color = "", int? X = null, int? Y = null, string Font = "", bool Spread = false, int Strong = 100, bool Soft = true)
+record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Rows = 2, double Shift = 0, string Color = "", int? X = null, int? Y = null, string Font = "", bool Spread = false, int Strong = 100, bool Soft = true, bool Only = false)
 {
     public static readonly string[] Looks = ["xmas", "plain", "outline", "karaoke", "glow", "dark", "color"];
     /// All of them come with Windows. "": the usual one.
@@ -19,7 +20,7 @@ record LyricsLook(bool On = false, int Size = 28, string Look = "plain", int Row
     /// With what stands in m, as far as it makes sense. The place is not in there.
     public LyricsLook With(JsonNode m) => this with
     {
-        On = (bool?)m["on"] ?? On, Size = Math.Clamp((int?)m["size"] ?? Size, 14, 72), Rows = Math.Clamp((int?)m["rows"] ?? Rows, 1, 3), Spread = (bool?)m["spread"] ?? Spread, Strong = Math.Clamp((int?)m["strong"] ?? Strong, 20, 100), Soft = (bool?)m["soft"] ?? Soft, Font = Fonts.Contains((string?)m["font"]) ? (string)m["font"]! : Font, Shift = Math.Clamp((double?)m["shift"] ?? Shift, -5, 5),
+        On = (bool?)m["on"] ?? On, Size = Math.Clamp((int?)m["size"] ?? Size, 14, 72), Rows = Math.Clamp((int?)m["rows"] ?? Rows, 1, 3), Spread = (bool?)m["spread"] ?? Spread, Strong = Math.Clamp((int?)m["strong"] ?? Strong, 20, 100), Soft = (bool?)m["soft"] ?? Soft, Only = (bool?)m["only"] ?? Only, Font = Fonts.Contains((string?)m["font"]) ? (string)m["font"]! : Font, Shift = Math.Clamp((double?)m["shift"] ?? Shift, -5, 5),
         Look = Looks.Contains((string?)m["look"]) ? (string)m["look"]! : Look, Color = (string?)m["color"] is { } color && Regex.IsMatch(color, "^(#[0-9a-f]{6})?$") ? color : Color,
     };
 }
@@ -46,7 +47,7 @@ sealed class Lyrics : Floating
     int faded;
 
     static LyricsLook Now => Store.Cur.Lyrics ?? new();
-    public static object State => Now is var l ? new { on = l.On, size = l.Size, look = l.Look, rows = l.Rows, spread = l.Spread, font = l.Font, shift = l.Shift, strong = l.Strong, soft = l.Soft, color = l.Color, moving = window?.Moving == true, hint = l.On ? hint : "" } : null!;
+    public static object State => Now is var l ? new { on = l.On, size = l.Size, look = l.Look, rows = l.Rows, spread = l.Spread, font = l.Font, shift = l.Shift, strong = l.Strong, soft = l.Soft, only = l.Only, color = l.Color, moving = window?.Moving == true, hint = l.On ? hint : "" } : null!;
 
     public Lyrics() : base("s1xdeck Songtext")
     {
@@ -71,6 +72,7 @@ sealed class Lyrics : Floating
 
     protected override void Look()
     {
+        if (again) (again, drawn, blank) = (false, "", false);
         var look = Now;
         var now = Song.Now;
         timer.Interval = !look.On ? 1000 : Environment.TickCount64 - came < soft ? 15 : look.Look == "karaoke" || look.Spread ? 60 : 100;
@@ -91,14 +93,16 @@ sealed class Lyrics : Floating
         var none = lines.Length == 0 && Environment.TickCount64 < told && now != null;
         if (none) (line, next) = (Program.Text("Songtext nicht verfügbar", "Lyrics not available"), now!.Value.Title);
         if (Moving && line + next == "") (line, next) = (Program.Text("Hier steht dein Songtext", "Your lyrics appear here"), Program.Text("und hier die nächste Zeile", "and here the next line"));
-        if (!look.On || line + next == "" || !Moving && now is not { On: true }) { if (Visible) Hide(); shown = ""; return; }
+        if (!look.On || line + next == "" || !Moving && now is not { On: true }) { if (Visible) Hide(); shown = ""; Tell(null, look); return; }
 
         var screen = ScreenAt(look.X, look.Y);
         if (look.Spread && !Moving && !none) { ShowWords(now!.Value.At + look.Shift, look, screen); return; }
         var key = $"{Winter.On}|{line}|{next}|{before}|{sung:0.00}|{look with { X = null, Y = null }}|{Moving}|{Store.Cur.Accent}|{screen.Width}";
         using var picture = key == drawn ? null : Picture(line, next, before, sung, look, GetDpiForWindow(Handle) / 96f, screen.Width * .62f, Moving, Accent);
         drawn = key;
+        if (picture != null && !Moving) Tell(picture, look, fresh: shown != line, whole: sung >= 1);
         if (shown != line) (shown, came) = (line, Environment.TickCount64);
+        if (look.Only && !Moving) { if (Visible) Hide(); return; }
         // It rises into its place and becomes clear on the way. Only the window moves, nothing is painted again.
         var way = !look.Soft || Moving ? 0 : Math.Pow(1 - Math.Clamp((Environment.TickCount64 - came) / (double)soft, 0, 1), 3);
         Strong = (int)(look.Strong * (1 - .85 * way));
@@ -127,16 +131,22 @@ sealed class Lyrics : Floating
             drawn = "";
         }
         var i = words.FindLastIndex(w => w.At <= at);
-        if (i < 0) { if (Visible) Hide(); return; }
+        if (i < 0 || look.Only && Visible) Hide();
+        if (i < 0) { Tell(null, look); return; }
         var key = $"{i}|{Winter.On}|{Store.Cur.Accent}";
         if (key != drawn)
         {
             var seen = words.GetRange(Math.Max(0, i - trail + 1), Math.Min(trail, i + 1)).Where(w => w.Page == words[i].Page).ToList();
             var (picture, place) = Words(seen, look, size, Accent);
             Strong = look.Strong;
-            using (picture) Draw(picture, new(screen.X + place.X, screen.Y + place.Y));
+            using (picture)
+            {
+                Tell(picture, look, fresh: true, place: new((float)place.X / screen.Width, (float)place.Y / screen.Height, (float)picture.Width / screen.Width, (float)picture.Height / screen.Height));
+                if (!look.Only) Draw(picture, new(screen.X + place.X, screen.Y + place.Y));
+            }
             drawn = key;
         }
+        if (look.Only) return;
         if (!Visible) Show();
         ToFront(Spot.X, Spot.Y);
     }
@@ -206,6 +216,25 @@ sealed class Lyrics : Floating
             "plain" => new[] { (7 * k, Color.FromArgb((int)(45 * a), 0, 0, 0)), (3.5f * k, Color.FromArgb((int)(170 * a), 0, 0, 0)) },
             _ => [],
         }) { using var pen = new Pen(color, width) { LineJoin = LineJoin.Round }; g.DrawPath(pen, letters); }
+    }
+
+    // ---------- in the stream ----------
+
+    static volatile bool again; // somebody new is looking and needs the picture that is up right now
+    bool blank = true;
+    long sent;
+    public static void Again() => again = true;
+
+    /// The same picture for the stream, but only while somebody looks. whole: nothing more will be filled up in this line.
+    /// Karaoke fills up sixteen times a second here, eight are enough there.
+    void Tell(Bitmap? picture, LyricsLook look, bool fresh = false, bool whole = true, RectangleF? place = null)
+    {
+        if (!Stage.Watched("lyrics") || picture == null && blank || !fresh && !whole && Environment.TickCount64 - sent < 120) return;
+        (blank, sent) = (picture == null, Environment.TickCount64);
+        if (picture == null) { Stage.Send("lyrics", new { t = "picture", png = "" }); return; }
+        using var file = new MemoryStream();
+        picture.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+        Stage.Send("lyrics", new { t = "picture", png = Convert.ToBase64String(file.GetBuffer(), 0, (int)file.Length), fresh, soft = look.Soft, strong = look.Strong, place = place is { } p ? new { x = p.X, y = p.Y, w = p.Width, h = p.Height } : null });
     }
 
     protected override void Keep(int x, int y) => Store.Set(c => c with { Lyrics = (c.Lyrics ?? new()) with { X = x, Y = y } });

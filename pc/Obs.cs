@@ -36,19 +36,30 @@ static partial class Obs
     public static double? Lost { get; private set; }
     public static int? LiveSeconds => liveSince is { } t ? (int)(DateTime.UtcNow - t).TotalSeconds : null;
 
+    /// For Warn: when OBS disappeared while live, whether pictures are being lost right now, whether it is connecting again, and whether all microphones are muted in OBS.
+    public static DateTime? Vanished { get; private set; }
+    public static bool Losing { get; private set; }
+    public static bool Reconnecting { get; private set; }
+    public static bool MicsOff { get; private set; }
+    public static bool Ready => ready;
+    static (double Skipped, double Total)? sent;
+
     public static async Task Loop()
     {
         while (true)
         {
             try { hint = await Session(); }
             catch (Exception e) { hint = e is WebSocketException or IOException ? "OBS läuft gerade nicht." : e.Message; }
+            // Closed on purpose, OBS says so first. Gone in the middle of a stream is something one has to know.
+            if (liveSince != null) Vanished = DateTime.UtcNow;
             (ws, ready) = (null, false);
             foreach (var w in waiting.Values) w.TrySetException(new Exception("OBS ist nicht verbunden."));
             waiting.Clear();
-            (liveSince, recordSince, Lost) = (null, null, null);
+            (liveSince, recordSince, Lost, Losing, Reconnecting, MicsOff, sent) = (null, null, null, false, false, false, null);
             Levels = [];
             Publish(new { connected = false, hint, setup = hint == enable });
             await Task.Delay(3000);
+            if (Vanished < DateTime.UtcNow.AddMinutes(-2)) Vanished = null; // whoever has not seen it by now does not need it
         }
     }
 
@@ -78,12 +89,12 @@ static partial class Obs
         ws = socket;
 
         var hello = (await Read(socket))!["d"]!;
-        var identify = new JsonObject { ["rpcVersion"] = 1, ["eventSubscriptions"] = 4 | 8 | 64 | 128 }; // scenes, inputs, outputs, scene items
+        var identify = new JsonObject { ["rpcVersion"] = 1, ["eventSubscriptions"] = 4 | 8 | 16 | 32 | 64 | 128 | 1024 }; // scenes, inputs, transitions, filters, outputs, scene items, studio mode
         if (hello["authentication"] is { } auth)
             identify["authentication"] = Sha(Sha((string?)conf["server_password"] + (string?)auth["salt"]) + (string?)auth["challenge"]);
         await Send(socket, new JsonObject { ["op"] = 1, ["d"] = identify });
         if (await Read(socket) is not { } ok || (int?)ok["op"] != 2) return "OBS lehnt das WebSocket-Passwort ab. OBS neu starten.";
-        ready = true;
+        (ready, filters, Vanished) = (true, null, null);
 
         using var stop = new CancellationTokenSource();
         plugged = null;
@@ -98,6 +109,7 @@ static partial class Obs
                 {
                     if ((string?)d["eventType"] == "StreamStateChanged" && (string?)d["eventData"]?["outputState"] is { } s && s.EndsWith("ED"))
                         started.TrySetResult(s.EndsWith("_STARTED"));
+                    if (((string?)d["eventType"] ?? "") is var what && (what.Contains("Filter") || what is "InputCreated" or "InputRemoved" or "InputNameChanged" or "SceneCreated" or "SceneRemoved" or "SceneNameChanged" or "CurrentSceneCollectionChanged")) filters = null;
                     changed.Release();
                 }
                 else if ((int?)msg["op"] == 7 && waiting.TryRemove((string)d["requestId"]!, out var w))
@@ -139,6 +151,17 @@ static partial class Obs
         }
     }
 
+    /// Filters of every scene and source: name → on. Read anew only when one changed, because it takes a question for each.
+    static Dictionary<string, Dictionary<string, bool>>? filters;
+    static async Task<Dictionary<string, Dictionary<string, bool>>> Filters(IEnumerable<string> sources)
+    {
+        var all = new Dictionary<string, Dictionary<string, bool>>();
+        foreach (var s in sources)
+            if ((await Try("GetSourceFilterList", new() { ["sourceName"] = s }))?["filters"] is JsonArray { Count: > 0 } list) all[s] = list.DistinctBy(f => (string)f!["filterName"]!).ToDictionary(f => (string)f!["filterName"]!, f => (bool?)f!["filterEnabled"] ?? true);
+        return all;
+    }
+
+    static string? lastScene;
     static async Task Refresh()
     {
         var list = (await Request("GetSceneList"))!;
@@ -158,19 +181,24 @@ static partial class Obs
         scenes.Remove(ForDiscord);
 
         var audio = new Dictionary<string, bool>();
+        var mics = new List<string>();
         var levels = new Dictionary<string, int>();
         var cams = new List<Camera>();
+        var inputs = new List<string>();
         foreach (var i in (await Request("GetInputList"))!["inputs"]!.AsArray())
         {
             var name = (string)i!["inputName"]!;
+            inputs.Add(name);
             var kind = (string?)i["unversionedInputKind"] ?? "";
             if (cameraKinds.TryGetValue(kind, out var setting))
                 cams.Add(new(name, kind, (await Try("GetInputSettings", new() { ["inputName"] = name }))?["inputSettings"]?[setting]?.ToString() ?? ""));
             // Inputs without audio answer with an error.
             if (await Try("GetInputMute", new() { ["inputName"] = name }) is not { } m) continue;
             audio[name] = !(bool)m["inputMuted"]!;
+            if (kind is "wasapi_input_capture" or "pulse_input_capture" or "asio_input_capture") mics.Add(name);
             if (await Try("GetInputVolume", new() { ["inputName"] = name }) is { } v) levels["obs:" + name] = Percent((double)v["inputVolumeDb"]!);
         }
+        MicsOff = mics.Count > 0 && mics.All(n => !audio[n]);
         Levels = levels;
         cameras = cams;
         if (cams.Count == 0) plugged = null;
@@ -180,15 +208,19 @@ static partial class Obs
         recordSince = Since(record);
         items = found;
         var onAir = (string?)list["currentProgramSceneName"];
+        if (onAir != null && onAir != lastScene) { if (lastScene != null) Auto.Happened("scene", 1, onAir); lastScene = onAir; }
         Camera? shown = null, discord = null;
         string? how = null;
         foreach (var c in cams)
             foreach (var i in found.GetValueOrDefault(c.Source, []).Where(i => i.On))
                 if (i.Root == ForDiscord) discord ??= c;
                 else if (i.Root == onAir && shown == null) (shown, how) = (c, (string?)Big(new(i.Scene, i.Id, true, 0, c))?["how"] ?? "small");
+        filters ??= await Filters(scenes.Concat(inputs));
+        var ways = await Try("GetSceneTransitionList");
         Publish(new
         {
-            connected = true,
+            connected = true, filters, studio = (bool?)(await Try("GetStudioModeEnabled"))?["studioModeEnabled"] ?? false,
+            transition = (string?)ways?["currentSceneTransitionName"], transitions = (ways?["transitions"] as JsonArray ?? []).Select(t => (string?)t!["transitionName"]),
             scene = onAir,
             scenes,
             source = found.Where(f => f.Value.Any(i => i.Root != ForDiscord)).ToDictionary(f => f.Key, f => f.Value.Any(i => i.On && i.Root != ForDiscord)),
@@ -203,7 +235,14 @@ static partial class Obs
     static DateTime? Since(JsonNode? output) => (bool?)output?["outputActive"] == true ? DateTime.UtcNow - TimeSpan.FromMilliseconds((double?)output["outputDuration"] ?? 0) : null;
     static void Stream(JsonNode? s)
     {
+        var before = liveSince;
         liveSince = Since(s);
+        if ((before == null) != (liveSince == null) && s != null) Auto.Happened(liveSince != null ? "live" : "offline", 1, "");
+        Reconnecting = liveSince != null && (bool?)s!["outputReconnecting"] == true;
+        // Not over the whole stream but since the last look, about four seconds ago.
+        (double Skipped, double Total)? now = liveSince == null ? null : ((double?)s!["outputSkippedFrames"] ?? 0, (double?)s["outputTotalFrames"] ?? 0);
+        if (now is { } n && sent is { } b && n.Total - b.Total >= 30) { Losing = (n.Skipped - b.Skipped) / (n.Total - b.Total) > .05; sent = now; }
+        else if (now == null || sent == null || now.Value.Total < sent.Value.Total) (sent, Losing) = (now, false);
         Lost = liveSince == null ? null : 100 * ((double?)s!["outputSkippedFrames"] ?? 0) / Math.Max(1, (double?)s["outputTotalFrames"] ?? 0);
     }
 
@@ -214,6 +253,22 @@ static partial class Obs
     {
         switch (type)
         {
+            case "scene" when mode == "preview":
+                if ((bool?)(await Request("GetStudioModeEnabled"))?["studioModeEnabled"] != true) await Request("SetStudioModeEnabled", new() { ["studioModeEnabled"] = true });
+                await Request("SetCurrentPreviewScene", new() { ["sceneName"] = name });
+                break;
+            case "transition": await Request("SetCurrentSceneTransition", new() { ["transitionName"] = name }); break;
+            case "studio" when mode == "swap": await Request("TriggerStudioModeTransition"); break;
+            case "studio":
+                var studio = (bool?)(await Request("GetStudioModeEnabled"))?["studioModeEnabled"] == true;
+                await Request("SetStudioModeEnabled", new() { ["studioModeEnabled"] = mode == "toggle" ? !studio : mode == "on" });
+                break;
+            // name: "source\nfilter", because both may hold any other sign
+            case "filter":
+                var (source, filter) = name.Split('\n') is [var s, var f] ? (s, f) : throw new Exception("Wähl im Knopf zuerst einen Filter aus.");
+                var has = (bool?)(await Request("GetSourceFilter", new() { ["sourceName"] = source, ["filterName"] = filter }))?["filterEnabled"] == true;
+                await Request("SetSourceFilterEnabled", new() { ["sourceName"] = source, ["filterName"] = filter, ["filterEnabled"] = mode == "toggle" ? !has : mode == "on" });
+                break;
             case "scene":
                 await Request("SetCurrentProgramScene", new() { ["sceneName"] = name });
                 break;

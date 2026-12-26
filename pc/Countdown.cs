@@ -35,6 +35,7 @@ static class Countdown
         {
             await Task.Delay(end - DateTime.UtcNow is var wait && wait > TimeSpan.Zero ? wait : TimeSpan.Zero, stop);
             if (stage != "") Stage.Counting(stage);
+            Auto.Happened("countdown", 1, stage == "" ? "" : Stage.Of(stage, "name"));
             // "Bin gleich wieder da" is over: back to the game, if the user wants that.
             if (stage != "" && Stage.Of(stage, "scene") is { Length: > 0 } scene)
                 try { await Obs.Run("scene", scene, ""); }

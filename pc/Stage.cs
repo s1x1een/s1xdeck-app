@@ -39,6 +39,7 @@ static class Stage
         if (me.What == "chat") Say(Chat.Recent);
         else if (me.What == "song") Say(Song.State);
         else if (me.What == "numbers") Say(Numbers);
+        else if (me.What == "lyrics") Lyrics.Again();
         else Say(Whole(me.What));
         var writer = Task.Run(async () => { await foreach (var m in me.Out.Reader.ReadAllAsync()) await ws.SendAsync(m, WebSocketMessageType.Text, true, default); });
         try { var nothing = new byte[256]; while ((await ws.ReceiveAsync(nothing, default)).MessageType != WebSocketMessageType.Close) { } }
@@ -47,6 +48,7 @@ static class Stage
         try { await writer; } catch (Exception e) when (e is WebSocketException or ObjectDisposedException) { }
     }
 
+    public static bool Watched(string what) => viewers.Keys.Any(v => v.What == what);
     public static void Send(string what, object m)
     {
         if (viewers.Keys.All(v => v.What != what)) return;

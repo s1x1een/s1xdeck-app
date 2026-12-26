@@ -243,7 +243,7 @@ run(async () => {
   step("Bearbeiten: Wischen scrollt, der ausgewählte Knopf lässt sich ziehen, ohne Scrollen jeder");
 
   // The keyboard covers the lower half: the field being typed in moves above it.
-  await phone.tap('.tile >> text="K2"'); await phone.click(settings);
+  await phone.tap('.tile >> text="K2"'); await phone.click(settings); await phone.evaluate(() => { for (const d of document.querySelectorAll("#scroll details")) d.open = true; }); // the fields in there as well
   const hidden = await phone.evaluate(() => [...document.querySelectorAll("#scroll input:not([type=file], [type=checkbox], [type=color]), #scroll textarea")].filter(e => {
     e.scrollIntoView({ block: "end" });
     e.focus({ preventScroll: true });
