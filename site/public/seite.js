@@ -6,8 +6,9 @@ const wurzel = document.documentElement, anker = location.hash.slice(1);
 let ort = alt[anker] ?? (anker in WEGE.en ? anker : wurzel.dataset.ort);
 const frage = new URLSearchParams(location.search).get("lang");
 function sprache(lang) {
+  const vorher = wurzel.lang;
   wurzel.lang = lang;
-  for (const v of document.querySelectorAll("video")) v.pause(); // the other one is hidden now
+  if (vorher !== lang) filmWechsel(vorher, lang);
   document.title = WEGE.titel[lang][ort];
   for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
   for (const a of document.querySelectorAll("a[data-zu]")) a.href = WEGE[lang][a.dataset.zu];
@@ -34,6 +35,7 @@ const winterSetzen = an => { schnee(an); try { localStorage.winter = an ? "an" :
 
 addEventListener("popstate", () => { const id = Object.keys(WEGE.en).find(k => [WEGE.en[k], WEGE.de[k]].includes(location.pathname)); if (id) hin(id, false); });
 addEventListener("DOMContentLoaded", async () => {
+  film(document.querySelector(".film")); // first, its flags work like those at the top
   for (const a of document.querySelectorAll('a[href^="#"]')) a.dataset.zu = a.getAttribute("href").slice(1);
   sprache(wurzel.lang);
   addEventListener("click", e => { const a = e.target.closest?.("a[data-zu]"); if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); hin(a.dataset.zu); } });
@@ -82,6 +84,80 @@ addEventListener("DOMContentLoaded", async () => {
   dispatchEvent(new Event("inhalt"));
 });
 const make = (tag, props, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
+
+/** The same moment in both videos, in seconds: [German, English]. The two are spoken at a different pace. */
+const SZENEN = [[0, 0], [5.22, 4.53], [6.73, 6.13], [7.51, 7.05], [10.23, 9.75], [13.55, 12.97], [14.79, 13.83], [16.19, 15.41], [17.13, 16.4], [20.53, 19.76], [23.17, 22.17], [23.91, 22.91], [24.57, 23.57], [27.68, 26.57], [29.03, 27.73],
+  [29.6, 29.02], [30.68, 30.12], [32.42, 32.04], [33.34, 32.78], [34.9, 34.17], [37.73, 37.43], [40.64, 40.49], [43.08, 42.83], [45.4, 44.93], [46.9, 46.75], [47.54, 47.29], [48.12, 47.89], [50.44, 50.25], [51.62, 50.97], [53.56, 52.55],
+  [56.8, 56.07], [59.43, 59.3], [61.96, 61.79], [64.74, 64.51], [67.62, 66.97], [68.4, 68.23], [71.63, 71.99], [73.6, 72.97], [76.65, 75.97], [77.81, 77.03], [79.53, 78.35], [80.71, 79.39], [82.23, 82.73], [84.57, 83.33], [86.52, 85.44],
+  [89.58, 88.51], [93.26, 91.83], [95.06, 93.75], [95.73, 94.47], [98.18, 96.66], [99.32, 97.66], [100.7, 98.98], [102.3, 100.6], [104.79, 103.05], [111.03, 109.37], [111.77, 110.33], [113.3, 111.53], [117.57, 115.48], [121.87, 119.17],
+  [123.81, 120.98], [126.17, 123.53], [128.17, 125.32], [130.69, 128.15], [132.31, 129.81], [134.29, 131.95], [135.61, 132.83], [138.49, 136], [140.55, 138.33], [141.53, 139.13], [143.93, 141.53], [147.25, 144.57], [149.35, 146.78],
+  [151.93, 149.3], [156.07, 153.96], [156.9, 154.33], [159.87, 157.5], [162.47, 159.87]];
+function szene(zeit, von) {
+  const a = von === "de" ? 0 : 1, i = Math.max(1, SZENEN.findIndex(s => s[a] >= zeit)), [links, rechts] = zeit >= SZENEN.at(-1)[a] ? [SZENEN.at(-1), SZENEN.at(-1)] : [SZENEN[i - 1], SZENEN[i]];
+  return links[1 - a] + (rechts[1 - a] - links[1 - a]) * ((zeit - links[a]) / (rechts[a] - links[a] || 1));
+}
+/** On in the other language, at the same scene. The old picture stays until the new one is there. */
+function filmWechsel(von, nach) {
+  const [alt, neu] = [von, nach].map(l => document.querySelector(`video[lang=${l}]`));
+  if (!alt || !alt.currentTime) return; // not begun
+  const weiter = !alt.paused && !alt.ended;
+  alt.pause();
+  [neu.volume, neu.muted, neu.currentTime] = [alt.volume, alt.muted, szene(alt.currentTime, von)];
+  neu.classList.remove("bleibt");
+  alt.classList.add("bleibt");
+  neu.addEventListener("seeked", () => alt.classList.remove("bleibt"), { once: true });
+  if (weiter) neu.play().catch(() => { }); else if (!neu.readyState) neu.load();
+}
+
+/** The player: big and red instead of the plain one of the browser, which stays if this script does not run. */
+function film(kasten) {
+  const videos = [...kasten.querySelectorAll("video")], jetzt = () => videos.find(v => v.lang === wurzel.lang), dauer = () => SZENEN.at(-1)[wurzel.lang === "de" ? 0 : 1];
+  const bild = weg => `<svg viewBox="0 0 24 24" aria-hidden="true">${weg}</svg>`, uhr = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, 0)}`;
+  const spielen = bild('<path class="an" d="M8 5.200v13.600a1 1 0 0 0 1.500.850l11-6.800a1 1 0 0 0 0-1.700l-11-6.800A1 1 0 0 0 8 5.200z"/><path class="aus" d="M6 4h4.500v16H6zm7.500 0H18v16h-4.500z"/>');
+  const knopf = (name, label, svg, tun) => { const b = make("button", { type: "button", className: name, innerHTML: svg, onclick: tun }); b.setAttribute("aria-label", label); return b; };
+  const regler = (name, label, max, tun) => { const r = make("input", { type: "range", className: name, min: 0, max, step: "any", value: 0, oninput: tun }); r.setAttribute("aria-label", label); return r; };
+  const los = () => { const v = jetzt(); if (v.paused) v.play().catch(() => { }); else v.pause(); };
+  const hin = zeit => { jetzt().currentTime = Math.min(dauer(), Math.max(0, zeit)); zeigen(); };
+  const stumm = () => { const v = jetzt(); v.muted = !v.muted; if (!v.volume) v.volume = 1; };
+  const voll = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (kasten.requestFullscreen) kasten.requestFullscreen().catch(() => { }); else jetzt().webkitEnterFullscreen?.(); }; // the iPhone only lets the video itself
+  const mitte = knopf("los", "Abspielen / Play", spielen, los), klein = knopf("rund", "Abspielen oder Pause / Play or pause", spielen, los), stand = make("span", { className: "uhr" });
+  const zeit = regler("zeit", "Stelle im Video / Position", 1, () => hin(+zeit.value)), laut = regler("laut", "Lautstärke / Volume", 1, () => { const v = jetzt(); v.volume = +laut.value; v.muted = false; });
+  const ton = knopf("ton", "Ton an oder aus / Sound on or off", bild('<path d="M4 9v6h4l5 4.500v-15L8 9z"/><path class="an" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="aus" d="m16 9.500 5 5m0-5-5 5"/>'), stumm);
+  const flaggen = document.querySelector("header .sprache").cloneNode(true);
+  kasten.append(make("div", { className: "bild" }, ...videos, mitte), make("div", { className: "leiste" }, zeit, klein, stand, ton, laut, flaggen, knopf("voll", "Vollbild / Full screen", bild('<path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/>'), voll)));
+
+  function zeigen() {
+    const v = jetzt(), ganz = dauer(), geladen = [...Array(v.buffered.length).keys()].filter(i => v.buffered.start(i) <= v.currentTime + 1).map(i => v.buffered.end(i)).at(-1) ?? 0;
+    kasten.classList.toggle("laeuft", !v.paused);
+    kasten.classList.toggle("stumm", v.muted || !v.volume);
+    zeit.max = ganz;
+    if (document.activeElement !== zeit || !zeit.matches(":active")) zeit.value = v.currentTime;
+    zeit.setAttribute("aria-valuetext", uhr(v.currentTime));
+    laut.value = v.muted ? 0 : v.volume;
+    stand.textContent = `${uhr(v.currentTime)} / ${uhr(ganz)}`;
+    for (const [name, teil] of [["--bis", v.currentTime / ganz], ["--da", geladen / ganz]]) zeit.style.setProperty(name, Math.min(1, teil) * 100 + "%");
+    laut.style.setProperty("--bis", laut.value * 100 + "%");
+  }
+  for (const v of videos) {
+    v.controls = false;
+    v.addEventListener("click", los);
+    for (const e of ["play", "pause", "timeupdate", "seeked", "progress", "volumechange", "ended", "loadedmetadata"]) v.addEventListener(e, () => v === jetzt() && zeigen());
+    for (const e of ["waiting", "seeking"]) v.addEventListener(e, () => kasten.classList.add("laedt"));
+    for (const e of ["playing", "seeked", "canplay", "error"]) v.addEventListener(e, () => kasten.classList.remove("laedt"));
+  }
+  new MutationObserver(zeigen).observe(wurzel, { attributeFilter: ["lang"] });
+  kasten.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const v = jetzt(), tun = { ArrowLeft: () => hin(v.currentTime - 5), ArrowRight: () => hin(v.currentTime + 5), k: los, f: voll, m: stumm }[e.key];
+    if (!tun || e.target === laut) return;
+    e.preventDefault();
+    tun();
+  });
+  // In full screen the bar lies on the picture and leaves while nobody moves.
+  let ruhe;
+  for (const e of ["pointermove", "pointerdown", "keydown", "fullscreenchange"]) kasten.addEventListener(e, () => { kasten.classList.remove("ruhig"); clearTimeout(ruhe); ruhe = setTimeout(() => kasten.classList.add("ruhig"), 2500); });
+  zeigen();
+}
 
 /** The deck that controls this page, and the snowman. */
 function spass(wurzel, istWinter) {

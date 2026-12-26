@@ -55,9 +55,24 @@ async function serve() {
     await v("de").evaluate(e => { e.currentTime = 140; }); await p.waitForFunction(() => { const e = document.querySelector("video[lang=de]"); return e.currentTime > 140.3 && !e.seeking; }, null, { timeout: 20000 });
     assert.deepEqual((await is("de")).slice(2), [undefined, 1920, 162]);
     if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/video-${name}-lauf.png` });
-    await p.evaluate(() => document.querySelector("[data-lang=en]").click());
+    // On in the other language at the same scene, there and back, playing and paused.
+    const flag = async lang => { await p.click(`.leiste [data-lang=${lang}]`); await p.waitForFunction(l => { const e = document.querySelector(`video[lang=${l}]`); return e.readyState > 1 && !e.seeking && !document.querySelector(".bleibt"); }, lang, { timeout: 20000 }); return is(lang); };
+    const before = (await is("de"))[1], en = await flag("en");
+    assert(!en[0] && Math.abs(en[1] - (before - 2.3)) < 2.5, `läuft an derselben Szene weiter: ${before} → ${en[1]}`);
     assert.deepEqual([(await is("de"))[0], await v("en").isVisible(), await v("de").isVisible(), new URL(p.url()).pathname], [true, true, false, "/video"]);
-    await v("en").evaluate(e => e.play()); await p.waitForFunction(() => document.querySelector("video[lang=en]").currentTime > .5, null, { timeout: 20000 });
+    await v("en").evaluate(e => { e.pause(); e.currentTime = 72.97; });
+    const de = await flag("de");
+    assert.deepEqual([de[0], Math.round(de[1] * 10)], [true, 736], "angehalten bleibt angehalten, Claude-Szene auf Deutsch bei 73,6");
+    assert.deepEqual(await p.evaluate(() => [szene(0, "de"), szene(162.47, "de"), szene(999, "en"), szene(17.13, "de"), +szene(szene(50, "de"), "en").toFixed(3), +szene(151, "de").toFixed(2)]), [0, 159.87, 162.47, 16.4, 50, 148.39]);
+    // The red player: button, slider, keys, sound.
+    assert.equal(await v("de").evaluate(e => e.controls), false);
+    await p.click(".los"); await p.waitForFunction(() => document.querySelector(".film.laeuft:not(.laedt)")); await p.click(".rund"); assert.equal((await is("de"))[0], true);
+    const { width: wide } = await p.locator(".zeit").boundingBox(); await p.click(".zeit", { position: { x: wide * .75, y: 13 } });
+    assert(Math.abs((await is("de"))[1] - 122) < 6, "drei Viertel der Leiste sind drei Viertel vom Video: " + (await is("de"))[1]);
+    const at = (await is("de"))[1]; await p.keyboard.press("ArrowRight"); assert(Math.abs((await is("de"))[1] - at - 5) < .1, "Pfeil: 5 s weiter");
+    await p.click(".ton"); assert.equal(await v("de").evaluate(e => e.muted), true); await p.click(".ton");
+    if (name === "Handy") for (const width of [320, 360, 393]) { await p.setViewportSize({ width, height: 720 }); const h = (await p.locator(".leiste").boundingBox()).height; assert(h < 125, `zwei Zeilen bei ${width}: ${h}`); }
+    if (process.env.BILDER) { await p.locator(".film").scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await p.locator(".film").screenshot({ path: `${process.env.BILDER}/film-${name}.png` }); }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "nichts ragt heraus");
     assert.deepEqual(errors, []);
     ok(`${name}: Video spielt, springt, in beiden Sprachen; beim Wechseln hört das andere auf`);
